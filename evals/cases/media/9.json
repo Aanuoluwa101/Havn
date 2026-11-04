@@ -1,0 +1,16 @@
+{
+  "listing": "listings/9",
+  "confirmed": false,
+  "inputs": {
+    "videos": [
+      {
+        "path": "listings/9/9.mp4",
+        "bytes": 7298544,
+        "sha256": "705cde233df83d56"
+      }
+    ],
+    "photos": []
+  },
+  "expected": {},
+  "observed": []
+}

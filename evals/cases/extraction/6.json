@@ -1,0 +1,98 @@
+{
+  "listing": "listings/6",
+  "confirmed": true,
+  "_note": "'peace village Catholic Church, Lugbe' is a landmark address.",
+  "inputs": {
+    "message": "Sharp self contain apartment \nRent 500k\nCaution fee 50k\nA&L 20%\nIt has water running inside \nIt has a wardrobe \n\nLocation peace village Catholic Church, Lugbe",
+    "speech": null,
+    "on_screen_text": null,
+    "context_source": null
+  },
+  "expected": {
+    "property_type": "self_contain",
+    "bedrooms": 1,
+    "area": "Lugbe",
+    "rent": 500000,
+    "caution_fee": 50000,
+    "agency_legal_pct": 20,
+    "service_charge": null,
+    "management_fee": null,
+    "management_fee_is_percent": false,
+    "inspection_fee": null,
+    "other_fees": null,
+    "stated_total_package": null,
+    "unstated_fees": [],
+    "eligibility_notes": null,
+    "context_conflicts": [],
+    "other_notes": []
+  },
+  "observed": [
+    {
+      "run_id": "2026-10-27 22:05:30",
+      "at": "2026-10-27T22:06:46",
+      "prompt_hash": "9f3267d2",
+      "model": "qwen/qwen3.8-27b",
+      "inputs_hash": "4b132a4a",
+      "output": {
+        "property_type": "self_contain",
+        "bedrooms": 1,
+        "area": "Lugbe",
+        "location_raw": "peace village Catholic Church, Lugbe",
+        "rent": 500000.0,
+        "caution_fee": 50000.0,
+        "agency_legal_pct": 20.0,
+        "service_charge": null,
+        "management_fee": null,
+        "management_fee_is_percent": false,
+        "inspection_fee": null,
+        "other_fees": null,
+        "other_fees_note": null,
+        "other_fees_recurring": false,
+        "stated_total_package": null,
+        "unstated_fees": [],
+        "eligibility_notes": null,
+        "features": [
+          "water running inside",
+          "wardrobe"
+        ],
+        "ambiguities": [],
+        "context_conflicts": [],
+        "other_notes": []
+      }
+    },
+    {
+      "run_id": "2026-11-04 01:59:00",
+      "at": "2026-11-04T01:59:12",
+      "prompt_hash": "e1ddcff5",
+      "model": "qwen/qwen3.8-27b",
+      "inputs_hash": "4b132a4a",
+      "output": {
+        "property_type": "self_contain",
+        "bedrooms": 1,
+        "area": "Lugbe",
+        "location_raw": "peace village Catholic Church, Lugbe",
+        "rent": 500000.0,
+        "caution_fee": 50000.0,
+        "agency_legal_pct": 20.0,
+        "service_charge": null,
+        "management_fee": null,
+        "management_fee_is_percent": false,
+        "inspection_fee": null,
+        "other_fees": null,
+        "other_fees_note": null,
+        "other_fees_recurring": false,
+        "stated_total_package": null,
+        "unstated_fees": [],
+        "eligibility_notes": null,
+        "features": [
+          "water running inside",
+          "wardrobe"
+        ],
+        "ambiguities": [],
+        "context_conflicts": [],
+        "other_notes": []
+      },
+      "seconds": 0.7
+    }
+  ]
+}

@@ -1,0 +1,83 @@
+{
+  "listing": "listings/8",
+  "confirmed": false,
+  "inputs": {
+    "videos": [
+      {
+        "path": "listings/8/8.mp4",
+        "bytes": 2353921,
+        "sha256": "22ee605475ca527e"
+      }
+    ],
+    "photos": []
+  },
+  "expected": {},
+  "observed": [
+    {
+      "run_id": "2026-10-27 12:36:04",
+      "at": "2026-10-27T12:38:21",
+      "prompt_hash": "b9c56543",
+      "model": "gemini-3.5-flash",
+      "resolution": "low",
+      "thinking": "low",
+      "inputs_hash": "52df70d7",
+      "output": {
+        "speech_transcript": null,
+        "on_screen_text": null,
+        "rooms": [
+          {
+            "room_type": "unclear_room",
+            "sources": [
+              "video 1 @ 00:00",
+              "video 1 @ 00:02",
+              "video 1 @ 00:08"
+            ],
+            "size_impression": null,
+            "floor": null,
+            "ceiling": "pvc",
+            "walls": "unpainted",
+            "fittings": [
+              "burglary-proof window bars"
+            ],
+            "concerns": [
+              {
+                "issue": "unfinished ceiling",
+                "evidence": "a large section of the PVC ceiling panels is missing, exposing the wooden roof rafters above",
+                "source": "video 1 @ 00:08",
+                "certainty": "clear"
+              }
+            ]
+          },
+          {
+            "room_type": "bathroom",
+            "sources": [
+              "video 1 @ 00:04",
+              "video 1 @ 00:10"
+            ],
+            "size_impression": null,
+            "floor": null,
+            "ceiling": "not_seen",
+            "walls": "wall_tiles",
+            "fittings": [
+              "WC",
+              "shower"
+            ],
+            "concerns": []
+          }
+        ],
+        "bedrooms_visible": null,
+        "bathrooms_visible": 1,
+        "ac_units_seen": 0,
+        "finish_quality": "bare",
+        "fittings_quality": "basic",
+        "completion_state": "unfinished",
+        "natural_light": "moderate",
+        "occupied": false,
+        "building_form": null,
+        "unit_concerns": [],
+        "media_consistency": null,
+        "summary": "This is an unfinished residential unit featuring basic tiled bathroom spaces and room areas with burglar-proof windows. The ceiling work remains incomplete, exposing the roof structure above."
+      }
+    }
+  ]
+}

@@ -1,0 +1,101 @@
+{
+  "listing": "listings/4",
+  "confirmed": true,
+  "_note": "'Caution TBD' and 'ESC TBD' are unstated fees, not zero and not absent.",
+  "inputs": {
+    "message": "To Let 🏠\nSefcon \nVon Road, Lugbe\nRent 800k\nCaution TBD \nESC TBD \nAL 25%\nInspection 15k",
+    "speech": null,
+    "on_screen_text": null,
+    "context_source": null
+  },
+  "expected": {
+    "property_type": "self_contain",
+    "bedrooms": 1,
+    "area": "Lugbe",
+    "rent": 800000,
+    "caution_fee": null,
+    "agency_legal_pct": 25,
+    "service_charge": null,
+    "management_fee": null,
+    "management_fee_is_percent": false,
+    "inspection_fee": 15000,
+    "other_fees": null,
+    "stated_total_package": null,
+    "unstated_fees": [
+      "caution_fee",
+      "service_charge"
+    ],
+    "eligibility_notes": null,
+    "context_conflicts": [],
+    "other_notes": []
+  },
+  "observed": [
+    {
+      "run_id": "2026-10-27 22:05:30",
+      "at": "2026-10-27T22:06:46",
+      "prompt_hash": "9f3267d2",
+      "model": "qwen/qwen3.8-27b",
+      "inputs_hash": "cb2343ff",
+      "output": {
+        "property_type": "self_contain",
+        "bedrooms": 1,
+        "area": "Lugbe",
+        "location_raw": "Von Road, Lugbe",
+        "rent": 800000.0,
+        "caution_fee": null,
+        "agency_legal_pct": 25.0,
+        "service_charge": null,
+        "management_fee": null,
+        "management_fee_is_percent": false,
+        "inspection_fee": 15000.0,
+        "other_fees": null,
+        "other_fees_note": null,
+        "other_fees_recurring": false,
+        "stated_total_package": null,
+        "unstated_fees": [
+          "caution_fee",
+          "service_charge"
+        ],
+        "eligibility_notes": null,
+        "features": [],
+        "ambiguities": [],
+        "context_conflicts": [],
+        "other_notes": []
+      }
+    },
+    {
+      "run_id": "2026-11-04 01:59:00",
+      "at": "2026-11-04T01:59:04",
+      "prompt_hash": "e1ddcff5",
+      "model": "qwen/qwen3.8-27b",
+      "inputs_hash": "cb2343ff",
+      "output": {
+        "property_type": "self_contain",
+        "bedrooms": 1,
+        "area": "Lugbe",
+        "location_raw": "Von Road, Lugbe",
+        "rent": 800000.0,
+        "caution_fee": null,
+        "agency_legal_pct": 25.0,
+        "service_charge": null,
+        "management_fee": null,
+        "management_fee_is_percent": false,
+        "inspection_fee": 15000.0,
+        "other_fees": null,
+        "other_fees_note": null,
+        "other_fees_recurring": false,
+        "stated_total_package": null,
+        "unstated_fees": [
+          "caution_fee",
+          "service_charge"
+        ],
+        "eligibility_notes": null,
+        "features": [],
+        "ambiguities": [],
+        "context_conflicts": [],
+        "other_notes": []
+      },
+      "seconds": 0.7
+    }
+  ]
+}

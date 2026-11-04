@@ -1,0 +1,109 @@
+{
+  "listing": "listings/2",
+  "confirmed": false,
+  "_note": "A self-contain's single room was mistaken for a sitting room. A self-contain's one main room should be combined_room under the current prompt.",
+  "inputs": {
+    "videos": [
+      {
+        "path": "listings/2/2.mp4",
+        "bytes": 2674454,
+        "sha256": "8a26023aae8be1e4"
+      }
+    ],
+    "photos": []
+  },
+  "expected": {
+    "room_types": {
+      "must_include": [
+        "combined_room"
+      ],
+      "must_not_include": [
+        "sitting_room"
+      ]
+    }
+  },
+  "observed": [
+    {
+      "run_id": "2026-10-27 12:36:04",
+      "at": "2026-10-27T12:38:21",
+      "prompt_hash": "b9c56543",
+      "model": "gemini-3.5-flash",
+      "resolution": "low",
+      "thinking": "low",
+      "inputs_hash": "fe4415a8",
+      "output": {
+        "speech_transcript": null,
+        "on_screen_text": null,
+        "rooms": [
+          {
+            "room_type": "combined_room",
+            "sources": [
+              "video 1 @ 00:00",
+              "video 1 @ 00:04",
+              "video 1 @ 00:07",
+              "video 1 @ 00:13"
+            ],
+            "size_impression": "average",
+            "floor": "tiled",
+            "ceiling": "pop",
+            "walls": "fresh_paint",
+            "fittings": [
+              "split AC unit",
+              "burglary-proof window bars"
+            ],
+            "concerns": []
+          },
+          {
+            "room_type": "kitchen",
+            "sources": [
+              "video 1 @ 00:02"
+            ],
+            "size_impression": "cramped",
+            "floor": "tiled",
+            "ceiling": "not_seen",
+            "walls": "wall_tiles",
+            "fittings": [
+              "kitchen cabinets",
+              "sink"
+            ],
+            "concerns": []
+          },
+          {
+            "room_type": "bathroom",
+            "sources": [
+              "video 1 @ 00:09"
+            ],
+            "size_impression": "average",
+            "floor": "tiled",
+            "ceiling": "not_seen",
+            "walls": "wall_tiles",
+            "fittings": [
+              "WC",
+              "wash-hand basin"
+            ],
+            "concerns": [
+              {
+                "issue": "exposed wiring",
+                "evidence": "Unfinished wires sticking out from the tiled wall above the toilet area",
+                "source": "video 1 @ 00:09",
+                "certainty": "clear"
+              }
+            ]
+          }
+        ],
+        "bedrooms_visible": 1,
+        "bathrooms_visible": 1,
+        "ac_units_seen": 1,
+        "finish_quality": "decent",
+        "fittings_quality": "standard",
+        "completion_state": "finished",
+        "natural_light": "moderate",
+        "occupied": false,
+        "building_form": null,
+        "unit_concerns": [],
+        "media_consistency": null,
+        "summary": "This is a studio or self-contain apartment with tiled floors, POP ceilings, and fresh white walls throughout. It features a fitted kitchen counter with a sink, a modern bathroom with full wall tiles, and a main living space equipped with a split AC unit."
+      }
+    }
+  ]
+}

@@ -1,0 +1,106 @@
+{
+  "listing": "listings/4",
+  "confirmed": false,
+  "inputs": {
+    "videos": [
+      {
+        "path": "listings/4/4.mp4",
+        "bytes": 5698875,
+        "sha256": "cf22c31bc91de659"
+      }
+    ],
+    "photos": []
+  },
+  "expected": {},
+  "observed": [
+    {
+      "run_id": "2026-10-27 12:36:04",
+      "at": "2026-10-27T12:38:21",
+      "prompt_hash": "b9c56543",
+      "model": "gemini-3.5-flash",
+      "resolution": "low",
+      "thinking": "low",
+      "inputs_hash": "1fc7de28",
+      "output": {
+        "speech_transcript": null,
+        "on_screen_text": null,
+        "rooms": [
+          {
+            "room_type": "combined_room",
+            "sources": [
+              "video 1 @ 00:00",
+              "video 1 @ 00:02",
+              "video 1 @ 00:04",
+              "video 1 @ 00:14",
+              "video 1 @ 00:36"
+            ],
+            "size_impression": "average",
+            "floor": "tiled",
+            "ceiling": "pop",
+            "walls": "fresh_paint",
+            "fittings": [
+              "burglary-proof window bars"
+            ],
+            "concerns": [
+              {
+                "issue": "water stain",
+                "evidence": "Brown water stains visible on the POP ceiling above the wardrobe area and light recess",
+                "source": "video 1 @ 00:02",
+                "certainty": "clear"
+              }
+            ]
+          },
+          {
+            "room_type": "bathroom",
+            "sources": [
+              "video 1 @ 00:16",
+              "video 1 @ 00:18",
+              "video 1 @ 00:20"
+            ],
+            "size_impression": "average",
+            "floor": "tiled",
+            "ceiling": "not_seen",
+            "walls": "wall_tiles",
+            "fittings": [
+              "WC",
+              "wash-hand basin",
+              "burglary-proof window bars"
+            ],
+            "concerns": []
+          },
+          {
+            "room_type": "kitchen",
+            "sources": [
+              "video 1 @ 00:22",
+              "video 1 @ 00:24",
+              "video 1 @ 00:28",
+              "video 1 @ 00:32"
+            ],
+            "size_impression": "cramped",
+            "floor": "tiled",
+            "ceiling": "pop",
+            "walls": "wall_tiles",
+            "fittings": [
+              "kitchen cabinets",
+              "sink",
+              "burglary-proof window bars"
+            ],
+            "concerns": []
+          }
+        ],
+        "bedrooms_visible": 1,
+        "bathrooms_visible": 1,
+        "ac_units_seen": 0,
+        "finish_quality": "decent",
+        "fittings_quality": "standard",
+        "completion_state": "finished",
+        "natural_light": "moderate",
+        "occupied": true,
+        "building_form": null,
+        "unit_concerns": [],
+        "media_consistency": null,
+        "summary": "This is a single self-contain unit featuring a main living area with tiled floors and POP ceiling, a tiled kitchen equipped with upper wall cabinets and a sink, and an en-suite tiled bathroom."
+      }
+    }
+  ]
+}

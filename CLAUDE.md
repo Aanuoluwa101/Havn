@@ -1,0 +1,540 @@
+# Havn — Project Context for Claude Code
+
+Havn is a conversational apartment-search assistant for Abuja, Nigeria. This file
+captures the architectural decisions already made, and why, so implementation
+stays consistent with them. When in doubt, favor the reasoning below over a
+"standard" or "trendier" alternative — several defaults were deliberately
+rejected after evaluation, not overlooked. **This file has been revised once
+already, mid-planning, because it drifted out of sync with decisions made in
+conversation — keep it updated as you build, not just at the start.**
+
+## What Havn actually is
+
+Not another listings browser (PropView, Residity, Propatipadi, Gida already
+occupy that lane, and none of them are trustworthy or advisory). Havn is an
+agent that works **for the renter**, not for a single agency's leads, and it
+volunteers judgment the way a knowledgeable, honest friend would — not just a
+filter.
+
+**Non-negotiable product rule:** advisory signals (commute distance, area
+reputation, price/duplicate anomalies) never filter or hide a property that
+matches the user's stated hard criteria (price, bedrooms, location, type).
+They only annotate. If the agent silently drops a matching property because of
+a soft signal, that is a bug, not a feature. This must be represented as an
+explicit eval case (see Evaluation).
+
+**Personality:** candid, direct, on the user's side. Never salesy, never
+withholding a downside to keep the user "happy" with a result.
+
+## Scope decisions for the demo — read this before assuming anything is missing
+
+Several things were deliberately simplified to move fast. These are not
+oversights — do not "helpfully" add the more complex version back in.
+
+- **One row per property, not one row per agent listing.** Nigerian rentals
+  are commonly non-exclusive (multiple agents can legitimately represent the
+  same unit), and the fee stack (agency/legal %, inspection fee) can
+  legitimately differ per agent even when rent doesn't. A `properties`/
+  `listings` split to model that was designed and then deliberately dropped
+  for the demo. Right now: **one property, one contact, one fee quote.** If
+  a second agent sends the same property, that's a human decision at
+  ingestion (see below), not a stored second row.
+- **Duplicate/entity-resolution is manual, not automated.** At seed-data
+  scale (50–150 properties), a human deciding "have I already got this one?"
+  is faster and more accurate than building and tuning a similarity model.
+  The ingestion script surfaces a short list of existing properties in the
+  same area/rent range to jog memory — it does not auto-match or auto-merge.
+- **No separate `review_queue` table.** Cross-source disagreements (text
+  says one thing, the footage shows another) are surfaced as a
+  `confidence_notes` field directly on the property row, read by the human
+  during the same manual ingestion step above — not a separate mechanism,
+  since the human is already the review step for every record.
+
+## Stack — and why
+
+- **Language:** Python throughout, for every layer.
+- **Backend:** FastAPI. Async-friendly, which matters because most work here
+  is I/O-bound LLM/API calls. Pairs naturally with Pydantic for schemas.
+- **Database:** Supabase (managed Postgres + `pgvector` + object storage for
+  photos/video). **Do not introduce Pinecone, Weaviate, or any dedicated
+  vector DB.** At this project's data scale, a dedicated vector store adds
+  an extra service, extra billing, and data-sync complexity for zero real
+  benefit — pgvector comfortably handles far larger scales than this project
+  will ever reach. If this decision is ever revisited, document the actual
+  scale threshold that justified it; "it looks more serious" is explicitly
+  not a valid reason.
+- **Schema source of truth: SQLAlchemy models, not hand-run SQL.** Define
+  tables once as SQLAlchemy models and create them via
+  `Base.metadata.create_all(engine)`. The one exception is enabling the
+  `vector` extension itself (`create extension if not exists vector;`),
+  which is a one-time Postgres environment setup step run once in Supabase's
+  SQL editor, not a table definition. No Alembic yet — the schema is still
+  being actively shaped; add real migrations once it's stable and holds
+  real data worth preserving across changes.
+- **Models — decided, and not the original plan.** The intent is OpenAI
+  across the board, but that account is locked out, so for now: **Groq** for
+  text extraction and **Gemini** for media analysis and embeddings. Pinned in
+  `havn/config.py`, which is the only place model IDs should ever appear.
+  - Text extraction: `qwen/qwen3.8-27b` on Groq, for the agent's message and
+    for what is said in the video alike. (qwen3.6 was pinned here first and is
+    already gone from the account — Groq rotates the dev tier fast, so a 404 on
+    the model ID is the expected failure; `python havn/llm/groq_client.py`
+    checks it.)
+  - **Structured output must be requested with `strict: true`**, over a schema
+    with every property in `required` and `additionalProperties: false`
+    (`_strictify` in `havn/llm/groq_client.py`). This is not a nicety: with
+    `strict: false` qwen reads a listing perfectly and then answers in field
+    names of its own invention (`rent_naira`, `legal_percent`), which validates
+    as an all-null Extraction and silently produces empty rows. Strict mode is
+    also why every optional field must be nullable rather than omitted.
+  - **Every Groq call sets `max_completion_tokens`** (`MAX_OUTPUT_TOKENS` in
+    `havn/llm/groq_client.py`). Groq reserves a call's whole max output
+    against the per-minute output quota up front; uncapped it reserved 2,048
+    against the free tier's 1,000 and refused with "Request too large", which
+    no retry fixes. Real extractions use ~170–350 output tokens.
+  - `Extraction` is flat: one message, one house, one set of fields — there is
+    no "unit" concept. See "One listing is one house" below. (An earlier list
+    of units let qwen emit the same unit twice for a fee-heavy message, which
+    needed a de-duplicating validator; that went away with the list.)
+  - Media analysis: `gemini-3.5-flash`, one call per listing over every video
+    and photo together, audio included (see ingestion step 2). This replaced
+    Whisper ASR + keyframe-scout + a qwen vision call in October 2026.
+    `gemini-3.8-flash` was tried first and was overloaded — a one-word text
+    reply took 160s — and the SDK retries 503s silently with backoff, which
+    makes overload look like a slow model. Hence the capped retries in
+    `havn/llm/gemini_client.py`. **The free tier allows only 20 requests a
+    day for this model**, and every listing ingested or eval case run is one
+    request — budget eval repeats against ingestion accordingly.
+  - Embeddings: `gemini-embedding-2`, **truncated to 1536 dimensions, not
+    its 3072 default.** The reason is pgvector, not Gemini: HNSW and IVFFlat
+    indexes cap at 2000 dimensions, and CLAUDE.md plans HNSW once volume
+    justifies it, so a 3072 column would permanently foreclose indexing.
+    gemini-embedding-2 is a Matryoshka model, so truncation is supported —
+    but truncated vectors are no longer unit-length and **must be
+    re-normalised** (`havn/embedding.py`), or ranking degrades quietly.
+    Documents embed as `RETRIEVAL_DOCUMENT`, queries as `RETRIEVAL_QUERY`;
+    embedding a query as a document ranks measurably worse.
+  - Chat agent: `openai/gpt-oss-120b` on Groq (`GROQ_AGENT_MODEL`). Not the
+    extraction model, on purpose: Groq's free-tier quota (8,000 tokens a
+    minute) is per model, so chatting does not starve ingestion.
+  - The `vector(N)` dimension is fixed at table-creation time. Swapping
+    embedding model or dimension later means re-embedding every row.
+- **Agent loop:** hand-rolled tool-calling against the Claude/OpenAI SDK
+  directly. **Do not add LangChain, CrewAI, or similar orchestration
+  frameworks.** At the current tool count (a handful of functions), a
+  framework buys no real capability and costs the ability to explain exactly
+  what happens on each tool call. Optional stretch: expose the tool
+  functions as an MCP server rather than inline functions.
+- **Frontend:** build disposable first (Streamlit or a bare HTML page against
+  the FastAPI backend) to validate the pipeline end-to-end. Replace with a
+  real Next.js chat UI once retrieval and multi-turn refinement work.
+  **Ingestion UI exists:** `streamlit run ui/ingest_app.py`, a disposable
+  Streamlit page that calls `havn/ingest.py` directly (no FastAPI endpoints
+  yet — those come with the chat backend). It holds the processed candidate
+  in `session_state` so Streamlit's rerun-on-every-click never repeats the
+  Gemini call. Review fields are editable: an edit goes through
+  `edit_candidate`, which re-derives the move-in total, notes and embedding
+  text in Python (the model is never asked to recompute) and records
+  `edited_by_hand` in `confidence_notes`. Media uploads to Storage happen in
+  `persist`, after the save decision, in the CLI and the UI alike.
+- **Deployment:** Railway, Render, or Fly.io for the backend; Vercel for the
+  Next.js frontend; Supabase covers DB + storage.
+- **Geocoding:** Nominatim (OpenStreetMap, free, self-hosted) as the default,
+  since Nigerian addresses are often informal/landmark-based ("Trademoore
+  Estate phase 3", "peace village Catholic Church"). Escalate to Google's
+  Geocoding API only for addresses Nominatim can't resolve confidently
+  (Google retired its flat $200/mo credit in March 2025 — budget
+  per-request).
+- **Commute data:** Google Maps Distance Matrix API, called lazily per query
+  (workplace × specific property being shown), never precomputed against
+  the whole catalog.
+- **Scheduling:** `https://wa.me/<number>?text=<encoded message>` deep
+  links. **Do not integrate the WhatsApp Business API for v1** — Meta
+  business verification buys nothing this project needs at this stage. If
+  native two-way WhatsApp chat is ever wanted for a demo, use Twilio's
+  Sandbox (no verification, but sandbox-joined users only). Do not use
+  unofficial libraries (e.g. Baileys) — ToS/ban risk.
+
+## Data sources for seed data
+
+Two sources, handled very differently — don't force one pipeline for both:
+
+- **WhatsApp agent videos/messages** — free-text, inconsistent money
+  formatting ("1.3m" / "500k" / "#900,000"), informal locations, a real fee
+  stack buried in the text (caution fee, "AL"/"A&L"/"A/L" agency-legal %,
+  inspection fee, service charge). Needs the full extraction pipeline below.
+  **One listing is one house.** A message offering several ("2 units of
+  selfcon available", seed listing 8) is deliberately not handled: the houses
+  can differ — listing 8's video shows two noticeably different self-contains
+  — and one media analysis over two houses would blend them into one. It is
+  rare, so the code does not detect or split it; whoever prepares the folder
+  is responsible for splitting it into one folder per house, each with its
+  own trimmed video and its own message.
+  Some carry an explicit eligibility constraint (e.g. "female client
+  needed") — capture as `eligibility_notes`, surface plainly, don't drop it.
+- **Nigeria Property Centre (nigeriapropertycentre.com)**, small volume only
+  ("a couple of listings" to enrich the seed set) — already structured, so
+  this needs a light scraper/field-mapper, not the LLM extraction pipeline.
+  Check robots.txt first, keep request volume and frequency low, tag
+  `source: nigeriapropertycentre` distinctly from `source: whatsapp_agent`.
+
+## Data flow: process once, cache forever
+
+**Nothing expensive runs at chat time.** Vision tagging, audio transcription,
+geocoding, and area-profile generation all happen once, at ingestion or on a
+periodic batch schedule, and get cached in Postgres. The chat agent only ever
+reads already-processed, structured data. If a design ever has the chat loop
+re-running a vision or search call per turn, that's a regression — flag it.
+
+### Ingestion pipeline (per property, once, human-in-the-loop)
+
+Ingestion is a manual-trigger CLI script/notebook, not an automated crawler,
+given the manual dedup decision above. Flow:
+
+1. **Text extraction:** parse the agent's message into the schema below via
+   structured-output tool-calling, with the model returning typed numbers (it
+   normalises "1.3m", "AL 25%" and obfuscated text; it computes nothing — see
+   "The model normalises; Python computes" below). **The message is required
+   and is the only source for every field.** In code this call runs after
+   step 2, because what was said in the video rides along as context — see
+   step 3.
+2. **Media analysis — one Gemini call over all of a listing's videos and
+   photos together** (`havn/media.py`), not one call per file merged in
+   Python. One call can tell that a photo and the video show the same room
+   (no double-counted bedrooms or ACs), can report when staged photos and the
+   walk-through disagree, and is asked outright whether the photos show a
+   different unit from the video — a scam pattern a Python merge would bury.
+   It returns two things, kept strictly apart:
+   - **SAID:** a verbatim transcript plus any on-screen text, kept as
+     separate fields. Context only — see step 3.
+   - **SEEN:** room by room (type judged from contents, so a self-contain's
+     single room is `combined_room`, not a sitting room), floor, ceiling
+     (always, or `not_seen`), walls, fittings, plus unit-level finish,
+     completion state, occupancy, counts, and `newness` (never lived in /
+     recently renovated / previously occupied, with `newness_evidence`).
+     Every observation cites its source (`video 1 @ 01:23`, `photo 3`).
+     `agent_claims_new` records separately whether the agent *said* it was
+     new, so step 5 can flag "agent says new, footage shows wear".
+   - **Defects need evidence:** each concern carries what is visible, where,
+     and a certainty (`clear` / `possible`). Only `clear` ones are meant for
+     renters; `possible` ones are for the human at review. Requiring concrete
+     evidence is the main lever against invented defects — the first prompt
+     reported packaging in a half-finished unit as "rubbish", a fence as a
+     gated compound, and an occupant's blue lighting as damp.
+   - **Gemini never sees the agent's message.** Knowing "it's a self-contain"
+     would help it label rooms and would also bias what it reports seeing,
+     which defeats the cross-check in step 5.
+
+   Stored as one `media_tags` JSONB (not separate photo/video columns — each
+   observation already cites its source) plus `video_transcript`. Cache the
+   result; never re-analyse at chat time.
+3. **What was said is unverified context for step 1, never a source.**
+   Walk-through narration is mostly hype ("really standard"), and a fact only
+   said out loud is one nobody committed to in writing. The transcript and
+   on-screen text are appended to the step-1 call, labelled as unverified,
+   and the model may use them for exactly two things: `context_conflicts`
+   (the video contradicts the message on a hard fact — reaches
+   `confidence_notes`) and `other_notes` (things a camera cannot show that a
+   renter might weigh — "Agent says it is close to schools" — stored in their
+   own column, worded as the agent's claim, and embedded). Nothing from the
+   video fills a field, `features` included: the first version let "2 air
+   conditioners" from the speech leak into `features`, which is why the
+   prompt now names that case. This replaced a separate extraction of the
+   speech compared field by field, in October 2026.
+4. **Geocoding:** once, cached (see Stack).
+5. **Cross-reference for confidence, not for blocking:** compare the message
+   (and the agent's spoken "it's new") against what the media shows, and add
+   the `context_conflicts` from step 3. Where they agree, no action needed.
+   Where they genuinely conflict (e.g. text says 3-bedroom, footage shows 2),
+   write a short note into `confidence_notes` — this is surfaced to the human
+   at the manual-review step below, not auto-resolved.
+6. **Compute `total_move_in_cost` in Python**, never in the model, from
+   whatever fee fields are actually present (rent + caution_fee +
+   agency_legal_pct × rent + inspection_fee + one-off other fees). Leave out
+   recurring fees (service charge, management fee) and fees named without an
+   amount ("ESC TBD") — note each exclusion in `confidence_notes` rather than
+   guessing a number. Where the source states its own total, compare the two
+   and write the gap into `confidence_notes`; a disagreement is a flag for the
+   human at step 8, not a failure.
+7. **Cost tiering, applied throughout:** cheap/fast model or free tool first
+   (Nominatim, a small model); escalate to a stronger/paid option only for
+   genuinely ambiguous or low-confidence cases.
+8. **Human decision point:** script prints the extracted summary plus
+   `confidence_notes`, plus a short list of existing properties in the same
+   area/rent range. Human confirms: new property, or update to an existing
+   one (e.g. a second agent's message about a property already in the
+   table). Insert or update accordingly.
+
+### Area-profile advisory (periodic batch, not live per chat turn)
+
+Abuja has a small, fixed set of named districts. **Do not do live web search
+per chat turn for neighborhood questions** — slow, costs a call every time,
+and non-deterministic. Instead: a periodic (e.g. monthly) batch job runs
+targeted searches per named area, extracts structured signals (power
+reliability, security mentions, network coverage), and a human curates the
+result before it goes live. Complaints skew over-represented online, so
+profiles hedge ("some residents have mentioned X, as of [date]") and cite
+source type, never assert settled fact. Cache the curated profile; chat-time
+lookups are a fast DB read.
+
+## Trust / anomaly layer
+
+Lightweight and inference-based, not identity verification (a much bigger,
+different product — see Mushrooms.ng for that heavier lift). This is
+unaffected by the one-property-one-listing simplification: it compares
+across *different* property rows, not agents within one property. Compare
+photo/video similarity across rows to catch the same unit (or images)
+appearing under different purported locations or prices — a known scam
+pattern here, especially tied to inspection fees charged on properties that
+turn out not to be real or already gone. Flag price outliers via basic stats
+(e.g. z-score) against comparable properties in the same area and bedroom
+count. Surface as inline notes in the chat response, not a separate screen.
+
+## Database (Supabase / Postgres)
+
+Single table for the demo. All fields on one row:
+
+```python
+class Property(Base):
+    __tablename__ = "properties"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    bedrooms = Column(Integer)
+    property_type = Column(String)          # controlled vocabulary: "self_contain", "flat", etc. (havn/vocab.py) — not free text; size lives in `bedrooms`, never in the type
+    area = Column(String)                   # canonical district, e.g. "Lugbe"
+    location_raw = Column(Text)
+    lat = Column(Numeric)
+    lng = Column(Numeric)
+    rent = Column(Numeric)
+    caution_fee = Column(Numeric)
+    agency_legal_pct = Column(Numeric)      # combined agency+legal, as a % of rent
+    service_charge = Column(Numeric)
+    management_fee = Column(Numeric)        # kept separate from service charge
+    management_fee_is_percent = Column(Boolean, default=False)   # "Management fee 5%" is real
+    inspection_fee = Column(Numeric)
+    other_fees = Column(Numeric)            # see below — everything outside the named fees, summed
+    other_fees_note = Column(Text)          # the agent's own wording, e.g. "security levy 100k"
+    other_fees_recurring = Column(Boolean, default=False)
+    stated_total_package = Column(Numeric)  # the agent's own total, when stated — stored, not resolved
+    total_move_in_cost = Column(Numeric)    # derived, see ingestion step 6
+    eligibility_notes = Column(Text)
+    other_notes = Column(ARRAY(Text))       # unverified points from the video a camera can't show ("Agent says near schools"), see ingestion step 3
+    contact_number = Column(String)
+    source = Column(String, default="whatsapp_agent")  # or "nigeriapropertycentre"
+    source_ref = Column(String)             # which input produced this row, e.g. "listings/7"
+    raw_description = Column(Text)
+    photo_urls = Column(ARRAY(Text))
+    video_urls = Column(ARRAY(Text))        # array — a property can have more than one video
+    video_transcript = Column(Text)         # speech + on-screen text, verbatim
+    media_tags = Column(JSONB)              # one MediaAnalysis over all photos and videos, see ingestion step 2
+    embedding_text = Column(Text)           # the constructed text that was actually embedded — store this, not just the vector, or you can't debug a bad match
+    embedding = Column(Vector(1536))        # gemini-embedding-2 truncated to 1536 — see Stack for why not 3072
+    confidence_notes = Column(JSONB)
+    created_at = Column(TIMESTAMP, default=datetime.datetime.utcnow)
+```
+
+**`other_fees` — a number plus a note, not a JSONB blob.** The named fee
+columns cover what appears consistently. Real messages also carry a long tail:
+"Security Levy 100k", "(PVC)". A JSONB dict keyed per fee name was the earlier
+design and was dropped: at seed scale the tail is one line of text per listing,
+and step 6 only ever needs a number and a recurring flag. So the tail is summed
+into `other_fees`, the agent's own wording is kept in `other_fees_note`, and
+`other_fees_recurring` is what step 6 reads to decide inclusion in
+`total_move_in_cost`. Management fee earned its own column instead — it recurs
+like a service charge but is a distinct charge, and it is often quoted as a
+percentage, which `management_fee_is_percent` records.
+
+**`stated_total_package` is stored, never resolved.** When an agent quotes
+their own "TOTAL PACKAGE", it usually folds in recurring fees our move-in total
+excludes — but it can also just be wrong arithmetic. Both are worth knowing, so
+the agent's figure is stored next to ours and any gap beyond rounding becomes a
+`confidence_notes` flag for the human at review.
+
+**Fee vocabulary seen in the wild**, all normalised by the extraction model:
+`SC` / `ESC` = service charge; `A/L`, `AL`, `A&L`, `Agent/Legal` = combined
+agency+legal %; agency and legal are sometimes listed as separate lines and are
+summed, and the split is not preserved. `TBD` / "Applies" means the fee exists
+but the amount is unstated — a distinct state from "no such fee", and one that
+must reach `confidence_notes` rather than being guessed at. It is carried as
+`unstated_fees` on the extraction (a list of field names), which keeps the
+money columns strictly numeric and leaves no sentinel to leak into Postgres.
+
+**The model normalises; Python computes. This line moved, deliberately.** The
+earlier design had a deterministic pre-pass (`havn/normalize.py`): NFKD
+de-obfuscation of look-alike Unicode ("MÂŚŠÏVĚ 1BĒÐŘÓÒMș for ŘÉÑŤ"), plus regex
+money and percent parsing, with the model only choosing *which field* a number
+belonged to. That module is **deleted**, and so is the alias/fuzzy area
+resolver that sat in `havn/vocab.py`. The reason is not that regexes are
+unfashionable: it is that every new way an agent types a fee — or spells an
+estate — needed a new pattern, and the enumeration never converged. Reading
+"1.3m", "#900,000", "AL 25%", "Legal 10% + Agency 10%" and emoji-padded
+obfuscation is exactly the variance a model absorbs without being told the
+cases in advance.
+
+What the model must **never** do is arithmetic. Extraction returns typed
+numbers only — no totals, no percentage applied to rent, no fees added
+together. `total_move_in_cost` is plain Python over those numbers in
+`havn/fees.py`, so no figure a renter budgets against depends on a model
+summing correctly. Asking for fields and the total in one call, and trusting
+the number that comes back, is the specific mistake this split exists to
+prevent.
+
+**Ingestion input layout — one listing per run.** `python -m havn.ingest
+<folder>` processes a single listing; there is no batch discovery, because a
+listing is the unit a human reviews and the unit a future dashboard will hand
+over. The folder holds the agent's message as exactly one `.txt` (required —
+it is the only source for price and fees), any number of videos and photos (the first 10 photos are
+analysed), and an optional `contact.txt` — none of the seed messages contain a
+number and they all came through one agent, so `DEFAULT_CONTACT_NUMBER` in
+`havn/config.py` applies unless a folder overrides it. Subfolders are ignored.
+`source_ref` records which folder produced a row, so a re-run is
+distinguishable from a genuinely new property at the human review step.
+
+`area_profiles`: separate table, one row per named district, curated, with
+source/date metadata per signal — unaffected by anything above, still a
+distinct table since it's not per-property data.
+
+Storage: one public Supabase Storage bucket (`property-media`) for photos
+and video. Public read is fine for a demo with no sensitive media content —
+no signed URLs needed yet.
+
+Connect via a direct Postgres connection string for anything touching
+`properties` (raw SQL / SQLAlchemy, needed for the `<->` vector operator);
+use the `supabase-py` client only for Storage uploads.
+
+## Search — how a query actually flows
+
+One user message can split into two different query types against the same
+table, in one call:
+
+```sql
+SELECT * FROM properties
+WHERE bedrooms = 2 AND area = 'Jabi' AND rent <= 2500000
+ORDER BY embedding <-> query_embedding
+LIMIT 5;
+```
+
+`WHERE` handles hard constraints (bedrooms, area, rent) — cheap, exact,
+normal SQL. `ORDER BY ... <->` ranks whatever survives the filter by
+similarity to the *soft* preferences in the message (e.g. "modern finish"),
+turned into a vector and compared against each row's `embedding` using
+pgvector's distance operator — this only works because `embedding` was
+already generated at ingestion from `embedding_text`, never computed at
+chat time. Multi-turn refinement ("show me cheaper") re-runs this same tool
+with adjusted parameters read from conversation history — no separate
+"refine" tool needed. "More like the third one" reuses that property's own
+stored embedding as the query vector instead of generating a new one from
+text — search-by-example, works because every row lives in the same
+embedding space.
+
+No index on `embedding` yet (plain scan is fine at seed-data scale) — add
+HNSW indexing and a composite index on `(bedrooms, area, rent)` only once
+real usage volume justifies it, not ahead of need.
+
+## Agent tools (hand-rolled, not framework-mediated)
+
+**Built so far:** the loop (`havn/agent.py`, `python -m havn.agent` to chat in
+the terminal) and the first two tools (`havn/tools.py`). Decisions made with it:
+
+- **Conversation lives client-side, as text only.** `run_agent(history)` takes
+  user/assistant text and returns the next reply; tool calls and results are
+  not handed back. Every property mention therefore carries its **ref** (first
+  six characters of the UUID, `#c2a681`) — the text is all a later turn has to
+  resolve "the second one". A readable code column (`HV-014`) was preferred but
+  needs a hand ALTER on Supabase; revisit when Alembic arrives.
+- **Budget means yearly rent** (`max_rent`); "all-in" / "upfront" switches to
+  `max_move_in_total`.
+- **An unknown hard field is shown, not dropped.** Every hard filter also
+  admits NULL, and the card lists the field under `not_stated`. A bare SQL
+  comparison would silently drop the row — the non-negotiable rule again.
+- **What reaches a renter is a whitelist** (`renter_notes`): `clear` defects,
+  agent-says-new-but-footage-shows-wear, `fee_exclusions`, and the stated-total
+  gap. `possible` defects, `edited_by_hand`, `source_conflicts` and geocoding
+  notes stay with the human reviewer.
+- **Seven property types, each with its wordings** (`PROPERTY_TYPE_WORDINGS` in
+  `havn/vocab.py`): `self_contain`, `flat`, `boys_quarters`, `shared`,
+  `bungalow`, `duplex`, `other`. Replaced 18 overlapping types in November 2026,
+  after extraction stored one-bedroom flats as `mini_flat` while the agent
+  searched `flat_apartment` with bedrooms=1, silently hiding matching homes.
+  Extraction and search read the same mapping, so they land on the same word.
+  Size is `bedrooms`, never a type. To teach it a new term, add a wording. The
+  price paid: "detached" vs "terrace" is no longer a hard filter.
+- **A self-contain search also includes BQs, one way only** (`ALSO_MATCHES`),
+  in code because the agent forgetting would hide homes. BQs are always stored
+  as `boys_quarters`, and every BQ carries a confirm-the-facilities heads-up.
+- **No area talk, no commutes, no contact yet** — the system prompt makes the
+  agent say so rather than answer from general knowledge.
+- Every naira figure the agent quotes, agency/legal as an amount included, is
+  computed in `tools.py`; the prompt forbids the agent its own arithmetic.
+
+- `search_properties` — structured filter + vector re-rank over `properties`
+  (see Search above).
+- `get_property_details`
+- `get_commute_estimate` — **tool call, not RAG.** Deterministic API lookup
+  (Distance Matrix), not retrieval over unstructured text. Keep the
+  terminology precise in code and docs.
+- `get_area_profile` — **this one is the actual RAG-shaped piece** — reads
+  the curated, cached `area_profiles` table.
+- `flag_similar_properties` — duplicate/anomaly detection across property
+  rows (see Trust / anomaly layer).
+- `draft_handoff_message` — returns a wa.me link with a pre-filled message;
+  never sends anything itself.
+
+## Build order
+
+0. Seed data — real listings from WhatsApp agent contacts, enriched with a
+   small number from Nigeria Property Centre. No ingestion code before data
+   is in hand.
+1. SQLAlchemy models + Supabase connection; enable `pgvector` once by hand.
+2. Manual ingestion script (extraction pipeline + human confirm/insert step
+   described above) — get real seed properties into the table.
+3. `search_properties` + backend agent loop with the tool set above.
+4. Disposable frontend (prove retrieval + refinement work) → real Next.js
+   frontend.
+5. Commute advisory (cheap, deterministic — ship before area-profile).
+6. Trust/anomaly layer.
+7. Area-profile advisory (needs real curation time — can slip if tight).
+8. Scheduling handoff (wa.me).
+9. Evaluation harness — should be running from early on, not bolted on.
+10. Deployment.
+
+## Evaluation
+
+- **Ingestion evals exist** (`python -m evals.run extraction|media`, see the
+  docstring in `evals/run.py`). One case file per listing per suite,
+  `evals/cases/<suite>/<n>.json`, committed, holding `inputs` (written by
+  the script), `expected` (hand-written ground truth), `confirmed`, and
+  `observed` — every run ever, appended, with run id, model, prompt hash,
+  settings, an inputs hash and the raw output. Design decisions:
+  - **Scores are never stored.** Every report re-scores all recorded outputs
+    against the current `expected`, so fixing a label fixes the history.
+    `--report` does this without calling a model.
+  - **`confirmed` is all or nothing, per case.** Only confirmed cases count;
+    the rest are shown, not counted. Expected values are often pre-filled
+    from a model run (`--prefill`), and a half-checked case is exactly where
+    an unnoticed model mistake becomes ground truth.
+  - **Extraction inputs are the media case's *expected* transcript and
+    on-screen text** (once that case is confirmed), not Gemini's, so
+    extraction is tested on its own and costs no Gemini quota.
+  - **Media labels record what a human saw in the footage**, never what the
+    agent's message claims, and assert only chosen fields (a field left out
+    is unscored; null means must be null). Free text is checked by keywords
+    (`must_mention` / `must_not_mention`) or fuzzy match, not exact equality.
+  - Every prompt version is saved under `evals/prompts/<suite>/<hash>.txt`.
+    The media prompt behind the first recorded media run (`b9c56543`) was
+    not kept.
+- Hand-label 20–30 realistic natural-language queries against the seed
+  dataset with expected matches; report actual precision.
+- Required eval case: a property matching all hard criteria but with poor
+  advisory signals (far commute, so-so area profile) must still appear, with
+  the note attached — never silently filtered.
+- Wire the eval suite into `pytest` + GitHub Actions.
+- A plain logging table in Postgres (which tool got called, what it
+  returned) is sufficient tracing at this scale — no Langfuse/Braintrust
+  needed yet.
+
+## Naming
+
+The product is **Havn** — not "HavnAI" or any "-AI" suffix, anywhere: repo
+name, package name, UI, docs. The AI is an implementation detail; put that
+context in the README/tagline, not welded onto the name.

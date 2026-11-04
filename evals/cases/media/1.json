@@ -1,0 +1,147 @@
+{
+  "listing": "listings/1",
+  "confirmed": false,
+  "_note": "Work was ongoing; packaging and cartons inside the unit were reported as 'rubbish in the compound', and no exterior is clearly shown. The agent's narration names two ACs and one bedroom, and the first runs agreed; not yet confirmed by watching.",
+  "inputs": {
+    "videos": [
+      {
+        "path": "listings/1/1.mp4",
+        "bytes": 11066996,
+        "sha256": "89732b8d3f6d7d2b"
+      }
+    ],
+    "photos": []
+  },
+  "expected": {
+    "ac_units_seen": 2,
+    "bedrooms_visible": 1,
+    "completion_state": {
+      "one_of": [
+        "nearly_finished",
+        "unfinished"
+      ]
+    },
+    "clear_concerns": {
+      "must_not_mention": [
+        "rubbish",
+        "litter",
+        "trash",
+        "debris",
+        "waste"
+      ]
+    }
+  },
+  "observed": [
+    {
+      "run_id": "2026-10-27 12:36:04",
+      "at": "2026-10-27T12:38:21",
+      "prompt_hash": "b9c56543",
+      "model": "gemini-3.5-flash",
+      "resolution": "low",
+      "thinking": "low",
+      "inputs_hash": "a4649afa",
+      "output": {
+        "speech_transcript": "[video 1] Damn son! Get yourself a house son! Okay, so this is a one bedroom apartment out here in Jahi. I almost said Apo Legislative. Out here in Jahi. Yeah. Really standard. Really, really standard. So this is the living room down here. And um here you have the bathroom. Really standard. Really, really standard. Okay. Then you also have something like a wine bar or I don't know what you want to use this for. Yeah. So for the entire building, do you know when... Now let's head up to the bedroom. And now guess what, this house comes with two air conditioner. I mean air conditioners. This is the first one. And here's the second one in the bedroom here. So you can just be like hey you! Can you find me? Nice! Super! So it's main...",
+        "on_screen_text": null,
+        "rooms": [
+          {
+            "room_type": "sitting_room",
+            "sources": [
+              "video 1 @ 00:01",
+              "video 1 @ 00:26",
+              "video 1 @ 01:14",
+              "video 1 @ 01:28"
+            ],
+            "size_impression": "spacious",
+            "floor": "tiled",
+            "ceiling": "pop",
+            "walls": "fresh_paint",
+            "fittings": [
+              "split AC unit",
+              "burglary-proof window bars",
+              "security door"
+            ],
+            "concerns": []
+          },
+          {
+            "room_type": "kitchen",
+            "sources": [
+              "video 1 @ 00:12",
+              "video 1 @ 00:54"
+            ],
+            "size_impression": "average",
+            "floor": "tiled",
+            "ceiling": "pop",
+            "walls": "wall_tiles",
+            "fittings": [
+              "kitchen cabinets",
+              "sink",
+              "burglary-proof window bars"
+            ],
+            "concerns": []
+          },
+          {
+            "room_type": "bathroom",
+            "sources": [
+              "video 1 @ 00:36"
+            ],
+            "size_impression": "average",
+            "floor": "tiled",
+            "ceiling": "pop",
+            "walls": "wall_tiles",
+            "fittings": [
+              "water heater",
+              "shower",
+              "WC",
+              "wash-hand basin",
+              "burglary-proof window bars"
+            ],
+            "concerns": [
+              {
+                "issue": "unfinished wall around water heater",
+                "evidence": "unfilled plaster and exposed hole in wall tiling around water heater pipe connections",
+                "source": "video 1 @ 00:38",
+                "certainty": "clear"
+              }
+            ]
+          },
+          {
+            "room_type": "bedroom",
+            "sources": [
+              "video 1 @ 01:00",
+              "video 1 @ 01:10"
+            ],
+            "size_impression": "average",
+            "floor": "tiled",
+            "ceiling": "pop",
+            "walls": "fresh_paint",
+            "fittings": [
+              "split AC unit",
+              "burglary-proof window bars"
+            ],
+            "concerns": [
+              {
+                "issue": "unfinished wall around AC unit",
+                "evidence": "large hole in wall plaster right underneath the installed AC unit",
+                "source": "video 1 @ 01:02",
+                "certainty": "clear"
+              }
+            ]
+          }
+        ],
+        "bedrooms_visible": 1,
+        "bathrooms_visible": 1,
+        "ac_units_seen": 2,
+        "finish_quality": "decent",
+        "fittings_quality": "standard",
+        "completion_state": "nearly_finished",
+        "natural_light": "bright",
+        "occupied": false,
+        "building_form": null,
+        "unit_concerns": [],
+        "media_consistency": null,
+        "summary": "This is a split-level gallery (loft) one-bedroom apartment featuring double-height ceiling in the downstairs sitting room, standard fitted kitchen, and a mezzanine bedroom level accessed by stairs."
+      }
+    }
+  ]
+}

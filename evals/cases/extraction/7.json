@@ -1,0 +1,98 @@
+{
+  "listing": "listings/7",
+  "confirmed": true,
+  "_note": "Management fee 5% is a percentage, kept apart from the TBD service charge.",
+  "inputs": {
+    "message": "Self Contain for Rent in Trademoore Estate phase 3 lugbe. Rent #900,000.  Refundable Caution deposit #50,000. Estate Service charge TBD, Agent/Legal fee 25%, Management fee 5%, Inspection fee #10,000.",
+    "speech": null,
+    "on_screen_text": null,
+    "context_source": null
+  },
+  "expected": {
+    "property_type": "self_contain",
+    "bedrooms": 1,
+    "area": "Lugbe",
+    "rent": 900000,
+    "caution_fee": 50000,
+    "agency_legal_pct": 25,
+    "service_charge": null,
+    "management_fee": 5,
+    "management_fee_is_percent": true,
+    "inspection_fee": 10000,
+    "other_fees": null,
+    "stated_total_package": null,
+    "unstated_fees": [
+      "service_charge"
+    ],
+    "eligibility_notes": null,
+    "context_conflicts": [],
+    "other_notes": []
+  },
+  "observed": [
+    {
+      "run_id": "2026-10-27 22:05:30",
+      "at": "2026-10-27T22:06:46",
+      "prompt_hash": "9f3267d2",
+      "model": "qwen/qwen3.8-27b",
+      "inputs_hash": "ccd83a87",
+      "output": {
+        "property_type": "self_contain",
+        "bedrooms": 1,
+        "area": "Lugbe",
+        "location_raw": "Trademoore Estate phase 3 lugbe",
+        "rent": 900000.0,
+        "caution_fee": 50000.0,
+        "agency_legal_pct": 25.0,
+        "service_charge": null,
+        "management_fee": 5.0,
+        "management_fee_is_percent": true,
+        "inspection_fee": 10000.0,
+        "other_fees": null,
+        "other_fees_note": null,
+        "other_fees_recurring": false,
+        "stated_total_package": null,
+        "unstated_fees": [
+          "service_charge"
+        ],
+        "eligibility_notes": null,
+        "features": [],
+        "ambiguities": [],
+        "context_conflicts": [],
+        "other_notes": []
+      }
+    },
+    {
+      "run_id": "2026-11-04 01:59:00",
+      "at": "2026-11-04T01:59:13",
+      "prompt_hash": "e1ddcff5",
+      "model": "qwen/qwen3.8-27b",
+      "inputs_hash": "ccd83a87",
+      "output": {
+        "property_type": "self_contain",
+        "bedrooms": 1,
+        "area": "Lugbe",
+        "location_raw": "Trademoore Estate phase 3 lugbe",
+        "rent": 900000.0,
+        "caution_fee": 50000.0,
+        "agency_legal_pct": 25.0,
+        "service_charge": null,
+        "management_fee": 5.0,
+        "management_fee_is_percent": true,
+        "inspection_fee": 10000.0,
+        "other_fees": null,
+        "other_fees_note": null,
+        "other_fees_recurring": false,
+        "stated_total_package": null,
+        "unstated_fees": [
+          "service_charge"
+        ],
+        "eligibility_notes": null,
+        "features": [],
+        "ambiguities": [],
+        "context_conflicts": [],
+        "other_notes": []
+      },
+      "seconds": 20.3
+    }
+  ]
+}

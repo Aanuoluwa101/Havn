@@ -1,0 +1,149 @@
+https://claude.ai/chat/065f1156-2977-4e06-a560-ae9e92793ca6
+
+How do we do tracing of errors in structured call 
+remember why we're using groq?
+Doesn't groq have the new responseAPI?
+
+ExtractedUnit and Extraction - we might need to focus on just one unit later
+merge_tags folds several videos into one result - what if we have a listing with both videos and images
+
+Why do we need geocode lat and long
+
+
+MediaResult - analysis
+
+
+Is analysis correct?
+transcript, on screen text, occupied, etc
+
+
+Extraction: 
+
+
+
+
+Media tags example - comes from MediaAnalysis
+{
+  "rooms": [
+    {
+      "floor": "tiled",
+      "walls": "fresh_paint",
+      "ceiling": "pop",
+      "sources": [
+        "video 1 @ 00:02",
+        "video 1 @ 00:04",
+        "video 1 @ 00:38",
+        "video 1 @ 00:42"
+      ],
+      "concerns": [],
+      "fittings": [
+        "burglary-proof window bars",
+        "security door"
+      ],
+      "room_type": "sitting_room",
+      "size_impression": "average"
+    },
+    {
+      "floor": "tiled",
+      "walls": "fresh_paint",
+      "ceiling": "pop",
+      "sources": [
+        "video 1 @ 00:08",
+        "video 1 @ 00:10",
+        "video 1 @ 00:20",
+        "video 1 @ 00:48",
+        "video 1 @ 00:52"
+      ],
+      "concerns": [],
+      "fittings": [
+        "burglary-proof window bars"
+      ],
+      "room_type": "bedroom",
+      "size_impression": "average"
+    },
+    {
+      "floor": "tiled",
+      "walls": "wall_tiles",
+      "ceiling": "pop",
+      "sources": [
+        "video 1 @ 00:12",
+        "video 1 @ 00:14",
+        "video 1 @ 00:16",
+        "video 1 @ 00:18",
+        "video 1 @ 00:50"
+      ],
+      "concerns": [],
+      "fittings": [
+        "WC",
+        "wash-hand basin"
+      ],
+      "room_type": "bathroom",
+      "size_impression": "average"
+    },
+    {
+      "floor": "tiled",
+      "walls": "wall_tiles",
+      "ceiling": "pop",
+      "sources": [
+        "video 1 @ 00:24",
+        "video 1 @ 00:26",
+        "video 1 @ 00:28",
+        "video 1 @ 00:30",
+        "video 1 @ 00:32"
+      ],
+      "concerns": [],
+      "fittings": [
+        "sink",
+        "burglary-proof window bars"
+      ],
+      "room_type": "kitchen",
+      "size_impression": "average"
+    },
+    {
+      "floor": "bare_concrete",
+      "walls": "unpainted",
+      "ceiling": "not_seen",
+      "sources": [
+        "video 1 @ 00:00",
+        "video 1 @ 00:56"
+      ],
+      "concerns": [],
+      "fittings": [],
+      "room_type": "exterior"
+    }
+  ],
+  "newness": "new_never_occupied",
+  "summary": "This apartment features tiled floors throughout, POP ceilings, fully tiled bathroom walls with modern sanitary ware, and a tiled kitchen area fitted with a wall-mounted stainless steel sink. The space is nearing completion with security doors and window bars installed.",
+  "occupied": false,
+  "ac_units_seen": 0,
+  "building_form": "fenced_compound",
+  "natural_light": "bright",
+  "unit_concerns": [],
+  "finish_quality": "decent",
+  "bedrooms_visible": 1,
+  "completion_state": "nearly_finished",
+  "fittings_quality": "standard",
+  "newness_evidence": "Unrendered exterior wall, paint buckets, protective film/construction debris and exposed wiring points (video 1 @ 00:00, 00:04, 00:44)",
+  "bathrooms_visible": 1
+}
+
+
+eligibility notes are things like we want a working class or we want a lady
+
+
+confidence notes
+{
+  "geocoding": "Low-confidence geocode for 'Von Road Lugbe Abuja'; no GOOGLE_GEOCODING_API_KEY set, so no escalation was attempted.",
+  "fee_exclusions": [
+    "Service charge of 50,000 is recurring and is excluded from the move-in total."
+  ]
+}
+
+
+TODO
+Investigate renter notes, confidence notes and newness, agent_claimes_new and newness_evidence and the entire confidence module (I feel it's too coupled to the few examples of listings it saw as examples)
+
+agent_claims_unverified
+footage_shows
+heads_up
+not_stated

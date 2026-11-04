@@ -1,0 +1,92 @@
+{
+  "listing": "listings/3",
+  "confirmed": true,
+  "_note": "'trade more estate phase 3, lugbe' must resolve to Lugbe. No fees stated, so every fee must be null.",
+  "inputs": {
+    "message": "One bedroom apartment for rent in trade more estate phase 3, lugbe going for 1m",
+    "speech": null,
+    "on_screen_text": null,
+    "context_source": null
+  },
+  "expected": {
+    "property_type": "flat",
+    "bedrooms": 1,
+    "area": "Lugbe",
+    "rent": 1000000,
+    "caution_fee": null,
+    "agency_legal_pct": null,
+    "service_charge": null,
+    "management_fee": null,
+    "management_fee_is_percent": false,
+    "inspection_fee": null,
+    "other_fees": null,
+    "stated_total_package": null,
+    "unstated_fees": [],
+    "eligibility_notes": null,
+    "context_conflicts": [],
+    "other_notes": []
+  },
+  "observed": [
+    {
+      "run_id": "2026-10-27 22:05:30",
+      "at": "2026-10-27T22:06:46",
+      "prompt_hash": "9f3267d2",
+      "model": "qwen/qwen3.8-27b",
+      "inputs_hash": "69ed4aae",
+      "output": {
+        "property_type": "mini_flat",
+        "bedrooms": 1,
+        "area": "Lugbe",
+        "location_raw": "trade more estate phase 3, lugbe",
+        "rent": 1000000.0,
+        "caution_fee": null,
+        "agency_legal_pct": null,
+        "service_charge": null,
+        "management_fee": null,
+        "management_fee_is_percent": false,
+        "inspection_fee": null,
+        "other_fees": null,
+        "other_fees_note": null,
+        "other_fees_recurring": false,
+        "stated_total_package": null,
+        "unstated_fees": [],
+        "eligibility_notes": null,
+        "features": [],
+        "ambiguities": [],
+        "context_conflicts": [],
+        "other_notes": []
+      }
+    },
+    {
+      "run_id": "2026-11-04 01:59:00",
+      "at": "2026-11-04T01:59:03",
+      "prompt_hash": "e1ddcff5",
+      "model": "qwen/qwen3.8-27b",
+      "inputs_hash": "69ed4aae",
+      "output": {
+        "property_type": "flat",
+        "bedrooms": 1,
+        "area": "Lugbe",
+        "location_raw": "trade more estate phase 3, lugbe",
+        "rent": 1000000.0,
+        "caution_fee": null,
+        "agency_legal_pct": null,
+        "service_charge": null,
+        "management_fee": null,
+        "management_fee_is_percent": false,
+        "inspection_fee": null,
+        "other_fees": null,
+        "other_fees_note": null,
+        "other_fees_recurring": false,
+        "stated_total_package": null,
+        "unstated_fees": [],
+        "eligibility_notes": null,
+        "features": [],
+        "ambiguities": [],
+        "context_conflicts": [],
+        "other_notes": []
+      },
+      "seconds": 0.8
+    }
+  ]
+}

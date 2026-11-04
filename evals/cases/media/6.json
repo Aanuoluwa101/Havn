@@ -1,0 +1,119 @@
+{
+  "listing": "listings/6",
+  "confirmed": false,
+  "_note": "Occupied; the occupant uses blue lights. Reported damp and unfinished plumbing that the human does not see.",
+  "inputs": {
+    "videos": [
+      {
+        "path": "listings/6/6.mp4",
+        "bytes": 10260503,
+        "sha256": "8bd3c3ac7caa59f9"
+      }
+    ],
+    "photos": []
+  },
+  "expected": {
+    "occupied": true,
+    "clear_concerns": {
+      "must_not_mention": [
+        "damp",
+        "plumbing",
+        "mould",
+        "mold"
+      ]
+    }
+  },
+  "observed": [
+    {
+      "run_id": "2026-10-27 12:36:04",
+      "at": "2026-10-27T12:38:21",
+      "prompt_hash": "b9c56543",
+      "model": "gemini-3.5-flash",
+      "resolution": "low",
+      "thinking": "low",
+      "inputs_hash": "34c0feac",
+      "output": {
+        "speech_transcript": null,
+        "on_screen_text": null,
+        "rooms": [
+          {
+            "room_type": "combined_room",
+            "sources": [
+              "video 1 @ 00:00",
+              "video 1 @ 00:04",
+              "video 1 @ 00:08",
+              "video 1 @ 00:18",
+              "video 1 @ 00:22",
+              "video 1 @ 00:36",
+              "video 1 @ 01:08"
+            ],
+            "size_impression": "average",
+            "floor": "tiled",
+            "ceiling": "pvc",
+            "walls": "fresh_paint",
+            "fittings": [],
+            "concerns": []
+          },
+          {
+            "room_type": "bathroom",
+            "sources": [
+              "video 1 @ 00:48",
+              "video 1 @ 00:50",
+              "video 1 @ 00:52"
+            ],
+            "size_impression": "cramped",
+            "floor": "tiled",
+            "ceiling": "pvc",
+            "walls": "wall_tiles",
+            "fittings": [
+              "WC"
+            ],
+            "concerns": [
+              {
+                "issue": "peeling paint",
+                "evidence": "discoloured and peeling paint on the upper wall above tile line",
+                "source": "video 1 @ 00:50",
+                "certainty": "clear"
+              }
+            ]
+          },
+          {
+            "room_type": "kitchen",
+            "sources": [
+              "video 1 @ 00:58",
+              "video 1 @ 01:00",
+              "video 1 @ 01:06"
+            ],
+            "size_impression": "cramped",
+            "floor": "tiled",
+            "ceiling": "pvc",
+            "walls": "wall_tiles",
+            "fittings": [
+              "sink"
+            ],
+            "concerns": [
+              {
+                "issue": "unfinished wall/plumbing",
+                "evidence": "rough hole in tile around kitchen tap piping",
+                "source": "video 1 @ 00:58",
+                "certainty": "clear"
+              }
+            ]
+          }
+        ],
+        "bedrooms_visible": 1,
+        "bathrooms_visible": 1,
+        "ac_units_seen": 0,
+        "finish_quality": "basic",
+        "fittings_quality": "basic",
+        "completion_state": "finished",
+        "natural_light": "dim",
+        "occupied": true,
+        "building_form": null,
+        "unit_concerns": [],
+        "media_consistency": null,
+        "summary": "This is a self-contained studio unit with a combined sleeping and living area, tiled flooring, and PVC ceiling panels. It includes an attached narrow kitchen with a stainless steel sink, as well as a private bathroom fitted with a toilet and wall tiles."
+      }
+    }
+  ]
+}
