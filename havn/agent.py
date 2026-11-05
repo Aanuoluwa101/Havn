@@ -4,12 +4,13 @@ No framework, on purpose (see CLAUDE.md): each turn is visible here -- the
 model asks for a tool, we run it, append the result, and ask again until it
 answers in prose.
 
-The conversation lives with the client. `run_agent` takes the history as plain
-user/assistant text and returns the next reply; tool calls and their results
-are not handed back for the client to keep. That keeps every request small
-(Groq's free tier counts the whole prompt against 8,000 tokens a minute), and
-it is why the system prompt makes the agent write a property's ref every time
-it mentions one -- the text is all a later turn has to resolve "the second one".
+The conversation lives in the `messages` table. `run_agent` takes a session id
+and the renter's new message, replays the recent history and returns the reply.
+Only user/assistant text is replayed, not tool calls or their results. That keeps
+every request small (Groq's free tier counts the whole prompt against 8,000
+tokens a minute), and it is why the system prompt makes the agent write a
+property's ref every time it mentions one -- the text is all a later turn has to
+resolve "the second one".
 
     python -m havn.agent        # chat in the terminal
 """
@@ -20,6 +21,7 @@ import time
 from typing import Any
 
 from pydantic import ValidationError
+from sqlalchemy import select
 
 if not __package__:
     # Run as a plain file (python havn/agent.py): put the project root on the path so
@@ -31,7 +33,7 @@ if not __package__:
 from havn.config import GROQ_AGENT_MODEL
 from havn.db import session_scope
 from havn.llm.groq_client import get_client
-from havn.models import ToolCallLog
+from havn.models import ChatMessage, ModelCallLog, ToolCallLog
 from havn.tools import TOOL_SCHEMAS, TOOLS, ToolError
 
 # A model that keeps asking for tools is stuck, not thorough. Two searches and a
@@ -41,6 +43,16 @@ MAX_TOOL_ROUNDS = 6
 # Groq reserves this against the per-minute quota up front, as in
 # groq_client.py. gpt-oss reasons before answering, and that reasoning counts.
 MAX_OUTPUT_TOKENS = 1500
+
+# How much of the conversation is replayed. Unbounded, a long chat would outgrow
+# the per-minute quota on its own. Even, so the replay starts on a user message.
+# The cost: a criterion stated only before this point is forgotten.
+MAX_HISTORY_MESSAGES = 20
+
+STUCK_REPLY = (
+    "Sorry -- I got stuck working that out. Could you rephrase, or tell me "
+    "one thing to search for first?"
+)
 
 SYSTEM_PROMPT = """You are Havn, a rental-search assistant for Abuja, Nigeria.
 You work for the renter, not for agents or landlords. Be candid and direct, like
@@ -89,10 +101,7 @@ the renter in touch with the agent. If asked, say plainly that you cannot do tha
 knowledge.
 """
 
-_CLIENT_ROLES = {"user", "assistant"}
-
-
-def _log(session_id: str | None, tool_name: str, arguments: Any, summary: dict, latency_ms: int) -> None:
+def _log(session_id: str, tool_name: str, arguments: Any, summary: dict, latency_ms: int) -> None:
     """Record the call in tool_call_log. Losing a log line must not lose the reply."""
     try:
         with session_scope() as session:
@@ -107,6 +116,49 @@ def _log(session_id: str | None, tool_name: str, arguments: Any, summary: dict, 
         print(f"[havn.agent] could not log {tool_name}: {exc}")
 
 
+def _cached_tokens(usage: Any) -> int | None:
+    """How much of the prompt Groq served from its cache; it omits the details at zero."""
+    if usage is None:
+        return None
+    details = getattr(usage, "prompt_tokens_details", None)
+    return details.cached_tokens if details else 0
+
+
+def _log_model_call(session_id: str, latency_ms: int, *, usage: Any = None, error: str | None = None) -> None:
+    """Record the call in model_call_log. Losing a log line must not lose the reply."""
+    try:
+        with session_scope() as session:
+            session.add(ModelCallLog(
+                session_id=session_id,
+                model=GROQ_AGENT_MODEL,
+                prompt_tokens=usage.prompt_tokens if usage else None,
+                cached_tokens=_cached_tokens(usage),
+                completion_tokens=usage.completion_tokens if usage else None,
+                latency_ms=latency_ms,
+                error=error,
+            ))
+    except Exception as exc:  # noqa: BLE001
+        print(f"[havn.agent] could not log a model call of {session_id}: {exc}")
+
+
+def _call_model(messages: list[dict], session_id: str) -> Any:
+    """One call to the chat model, logged whether it succeeds or not."""
+    started = time.perf_counter()
+    try:
+        response = get_client().chat.completions.create(
+            model=GROQ_AGENT_MODEL,
+            messages=messages,
+            tools=TOOL_SCHEMAS,
+            max_completion_tokens=MAX_OUTPUT_TOKENS,
+            reasoning_effort="low",
+        )
+    except Exception as exc:
+        _log_model_call(session_id, int((time.perf_counter() - started) * 1000), error=repr(exc)[:500])
+        raise
+    _log_model_call(session_id, int((time.perf_counter() - started) * 1000), usage=response.usage)
+    return response
+
+
 def _summarise(result: dict) -> dict:
     if "error" in result:
         return {"error": result["error"]}
@@ -115,7 +167,7 @@ def _summarise(result: dict) -> dict:
     return {"ref": result.get("ref")}
 
 
-def execute_tool_call(name: str, raw_arguments: str, *, session_id: str | None = None) -> str:
+def execute_tool_call(name: str, raw_arguments: str, *, session_id: str) -> str:
     """Run one tool call and return its result as JSON for the model.
 
     Every failure becomes an `error` the model reads and can act on -- a bad
@@ -144,32 +196,50 @@ def execute_tool_call(name: str, raw_arguments: str, *, session_id: str | None =
     return json.dumps(result, ensure_ascii=False, default=str)
 
 
-def _check_history(history: list[dict]) -> None:
-    # The client must not be able to slip in a system message or a fake tool result.
-    for message in history:
-        if message.get("role") not in _CLIENT_ROLES or not isinstance(message.get("content"), str):
-            raise ValueError("history must hold only user/assistant messages with text content")
-    if not history or history[-1]["role"] != "user":
-        raise ValueError("history must end with the user's message")
+def load_history(session_id: str, *, limit: int | None = MAX_HISTORY_MESSAGES) -> list[dict]:
+    """The session's latest messages as role/content, oldest first."""
+    statement = (
+        select(ChatMessage)
+        .where(ChatMessage.session_id == session_id)
+        .order_by(ChatMessage.id.desc())
+        .limit(limit)
+    )
+    with session_scope() as session:
+        rows = session.execute(statement).scalars().all()
+        return [{"role": row.role, "content": row.content} for row in reversed(rows)]
 
 
-def run_agent(history: list[dict], *, session_id: str | None = None) -> str:
-    """Take the conversation so far, return Havn's next reply."""
-    _check_history(history)
+def _save_turn(session_id: str, text: str, reply: str) -> None:
+    """Write both messages together, so a failed turn leaves no half of itself."""
+    try:
+        with session_scope() as session:
+            session.add(ChatMessage(session_id=session_id, role="user", content=text))
+            session.flush()  # the id is the message order: the user's must come first
+            session.add(ChatMessage(session_id=session_id, role="assistant", content=reply))
+    except Exception as exc:  # noqa: BLE001
+        print(f"[havn.agent] could not save a turn of {session_id}: {exc}")
+
+
+def run_agent(session_id: str, text: str) -> str:
+    """Take the renter's new message, return Havn's reply, and save both.
+
+    A failed model call raises and saves nothing, so a retry starts clean.
+    """
     messages: list[dict] = [{"role": "system", "content": SYSTEM_PROMPT}]
-    messages += [{"role": m["role"], "content": m["content"]} for m in history]
+    messages += load_history(session_id)
+    messages.append({"role": "user", "content": text})
+    reply = _complete(messages, session_id)
+    _save_turn(session_id, text, reply)
+    return reply
 
+
+def _complete(messages: list[dict], session_id: str) -> str:
+    """The tool-calling loop: runs until the model answers in prose."""
     for _ in range(MAX_TOOL_ROUNDS):
-        response = get_client().chat.completions.create(
-            model=GROQ_AGENT_MODEL,
-            messages=messages,
-            tools=TOOL_SCHEMAS,
-            max_completion_tokens=MAX_OUTPUT_TOKENS,
-            reasoning_effort="low",
-        )
-        message = response.choices[0].message
+        message = _call_model(messages, session_id).choices[0].message
         if not message.tool_calls:
-            return message.content or ""
+            # Empty when gpt-oss spends its whole output budget reasoning.
+            return message.content or STUCK_REPLY
 
         # Rebuilt by hand: the SDK message carries a `reasoning` field that
         # Groq does not accept back as input.
@@ -192,23 +262,16 @@ def run_agent(history: list[dict], *, session_id: str | None = None) -> str:
                 "content": execute_tool_call(call.function.name, call.function.arguments, session_id=session_id),
             })
 
-    return (
-        "Sorry -- I got stuck working that out. Could you rephrase, or tell me "
-        "one thing to search for first?"
-    )
+    return STUCK_REPLY
 
 
 if __name__ == "__main__":
     import uuid
 
     session_id = f"cli-{uuid.uuid4().hex[:8]}"
-    history: list[dict] = []
     print("Havn -- ask for a place in Abuja. Empty line to quit.\n")
     while True:
         text = input("you: ").strip()
         if not text:
             break
-        history.append({"role": "user", "content": text})
-        reply = run_agent(history, session_id=session_id)
-        history.append({"role": "assistant", "content": reply})
-        print(f"\nhavn: {reply}\n")
+        print(f"\nhavn: {run_agent(session_id, text)}\n")

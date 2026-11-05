@@ -87,6 +87,26 @@ def process(folder: Path, skip_media: bool) -> None:
     state.candidate = candidate
 
 
+def preview_media(videos: list, photos: list) -> None:
+    """Watch a listing's media before spending a Gemini request on it.
+
+    Takes local paths and Streamlit uploads alike: nothing here is processed or
+    saved, and the player only streams what is already on this machine.
+    """
+    if not (videos or photos):
+        st.caption("No videos or photos to preview.")
+        return
+    columns = st.columns(3)
+    for index, video in enumerate(videos):
+        suffix = Path(str(getattr(video, "name", video))).suffix.lower()
+        with columns[index % 3]:
+            st.caption(Path(str(getattr(video, "name", video))).name)
+            st.video(video if hasattr(video, "getbuffer") else str(video),
+                     format=VIDEO_MIME_TYPES.get(suffix, "video/mp4"))
+    if photos:
+        st.image([p if hasattr(p, "getbuffer") else str(p) for p in photos], width=180)
+
+
 def input_screen() -> None:
     st.title("Ingest a listing")
     new_tab, existing_tab = st.tabs(["New listing", "Existing folder"])
@@ -98,6 +118,9 @@ def input_screen() -> None:
             "Videos and photos", accept_multiple_files=True,
             type=[s.lstrip(".") for s in (*VIDEO_MIME_TYPES, *PHOTO_SUFFIXES)],
         )
+        if media:
+            preview_media([f for f in media if Path(f.name).suffix.lower() in VIDEO_MIME_TYPES],
+                          [f for f in media if Path(f.name).suffix.lower() in PHOTO_SUFFIXES])
         left, right = st.columns(2)
         name = left.text_input("Folder name", value=next_listing_name(),
                                help="Saved as listings/<name>/, usable by the CLI and the evals too.")
@@ -116,6 +139,13 @@ def input_screen() -> None:
         folders = sorted((p for p in LISTINGS_DIR.iterdir() if p.is_dir()),
                          key=lambda p: (not p.name.isdigit(), int(p.name) if p.name.isdigit() else 0, p.name))
         choice = st.selectbox("Listing folder", [p.name for p in folders])
+        if choice:
+            try:
+                listing = load_listing(LISTINGS_DIR / choice)
+                st.text(listing.text)
+                preview_media(listing.videos, listing.photos)
+            except ListingError as exc:
+                st.error(str(exc))
         skip = st.checkbox("Skip media analysis (saves one of Gemini's 20 daily requests)",
                            key="skip_existing")
         if st.button("Process folder", type="primary", disabled=not choice):

@@ -147,3 +147,12 @@ agent_claims_unverified
 footage_shows
 heads_up
 not_stated
+
+
+
+One reply misdescribed the total. For the Jahi flat the agent said fees "are not included" in the move-in total, when the total does include one-off fees and only the service charge is left out. The figures were right, but the wording was wrong. I haven't fixed this, and a tighter prompt line may solve it.
+
+Can we have some kind of LLM-powered summarization of chats after a certain token threshold
+
+
+With this little traffic, your limit comes from tokens per minute, and the fix for that is smaller prompts and tool results, or a paid tier.

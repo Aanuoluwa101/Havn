@@ -132,6 +132,45 @@ class AreaProfile(Base):
     updated_at = Column(DateTime, default=datetime.datetime.utcnow)
 
 
+class ChatMessage(Base):
+    """One user or assistant message; the conversation's source of truth.
+
+    Text only: tool calls and results stay out of what is replayed to the model
+    (they live in `tool_call_log`, joined on session_id), which keeps requests
+    small. The id is a plain counter rather than a UUID because it is also the
+    message order, and two timestamps can tie.
+    """
+
+    __tablename__ = "messages"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    session_id = Column(String, nullable=False, index=True)
+    role = Column(String, nullable=False)   # "user" or "assistant"
+    content = Column(Text, nullable=False)
+    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+
+
+class ModelCallLog(Base):
+    """One row per call to the chat model, failed ones included.
+
+    A turn makes several calls, so summing by session_id gives what a chat cost.
+    Latency includes any time the SDK spent waiting out a 429, which is why a
+    slow call with few tokens usually means the rate limit, not a slow model.
+    """
+
+    __tablename__ = "model_call_log"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    session_id = Column(String, index=True)
+    model = Column(String)
+    prompt_tokens = Column(Integer)         # null when the call failed
+    cached_tokens = Column(Integer)         # the part of prompt_tokens Groq served from its cache
+    completion_tokens = Column(Integer)     # reasoning included
+    latency_ms = Column(Integer)
+    error = Column(Text)                    # null when the call succeeded
+    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+
+
 class ToolCallLog(Base):
     """Plain tracing table -- sufficient at this scale; no Langfuse/Braintrust."""
 

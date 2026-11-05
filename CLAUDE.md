@@ -125,14 +125,17 @@ oversights — do not "helpfully" add the more complex version back in.
   framework buys no real capability and costs the ability to explain exactly
   what happens on each tool call. Optional stretch: expose the tool
   functions as an MCP server rather than inline functions.
-- **Frontend:** build disposable first (Streamlit or a bare HTML page against
-  the FastAPI backend) to validate the pipeline end-to-end. Replace with a
-  real Next.js chat UI once retrieval and multi-turn refinement work.
+- **Frontend:** build disposable first to validate the pipeline end-to-end.
+  Replace with a real Next.js chat UI once retrieval and multi-turn refinement
+  work. **Chat UI exists:** `python ui/chat_app.py`, a disposable Gradio page
+  that calls `run_agent` directly (FastAPI comes with Next.js). The browser
+  keeps only the session id, which restores the chat after a refresh.
   **Ingestion UI exists:** `streamlit run ui/ingest_app.py`, a disposable
   Streamlit page that calls `havn/ingest.py` directly (no FastAPI endpoints
   yet — those come with the chat backend). It holds the processed candidate
   in `session_state` so Streamlit's rerun-on-every-click never repeats the
-  Gemini call. Review fields are editable: an edit goes through
+  Gemini call. Videos and photos can be watched before Process, on both tabs, so
+  a listing can be rejected without spending a Gemini request. Review fields are editable: an edit goes through
   `edit_candidate`, which re-derives the move-in total, notes and embedding
   text in Python (the model is never asked to recompute) and records
   `edited_by_hand` in `confidence_notes`. Media uploads to Storage happen in
@@ -390,6 +393,9 @@ number and they all came through one agent, so `DEFAULT_CONTACT_NUMBER` in
 `source_ref` records which folder produced a row, so a re-run is
 distinguishable from a genuinely new property at the human review step.
 
+`messages`: the chat history, one row per user or assistant message, keyed on
+`session_id` (see Agent tools).
+
 `area_profiles`: separate table, one row per named district, curated, with
 source/date metadata per signal — unaffected by anything above, still a
 distinct table since it's not per-property data.
@@ -436,9 +442,14 @@ real usage volume justifies it, not ahead of need.
 **Built so far:** the loop (`havn/agent.py`, `python -m havn.agent` to chat in
 the terminal) and the first two tools (`havn/tools.py`). Decisions made with it:
 
-- **Conversation lives client-side, as text only.** `run_agent(history)` takes
-  user/assistant text and returns the next reply; tool calls and results are
-  not handed back. Every property mention therefore carries its **ref** (first
+- **Conversation lives server-side, as text only**, in the `messages` table.
+  `run_agent(session_id, text)` replays the last 20 messages and returns the
+  reply; the user message and reply are saved together only once the reply
+  succeeds, so a failed call leaves nothing behind. It started client-side and
+  moved in November 2026, mainly to see what testers actually said:
+  `tool_call_log` records searches, not the renter's words or the agent's
+  replies. There are no accounts; a session is a random id. Tool calls and
+  results are not replayed, so every property mention carries its **ref** (first
   six characters of the UUID, `#c2a681`) — the text is all a later turn has to
   resolve "the second one". A readable code column (`HV-014`) was preferred but
   needs a hand ALTER on Supabase; revisit when Alembic arrives.
@@ -531,7 +542,9 @@ the terminal) and the first two tools (`havn/tools.py`). Decisions made with it:
 - Wire the eval suite into `pytest` + GitHub Actions.
 - A plain logging table in Postgres (which tool got called, what it
   returned) is sufficient tracing at this scale — no Langfuse/Braintrust
-  needed yet.
+  needed yet. `tool_call_log` covers tools; `model_call_log` holds tokens
+  (cached ones separately), latency and any error for every chat model call, failed ones included.
+  Ingestion's model calls are not logged there yet.
 
 ## Naming
 
