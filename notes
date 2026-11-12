@@ -156,3 +156,64 @@ Can we have some kind of LLM-powered summarization of chats after a certain toke
 
 
 With this little traffic, your limit comes from tokens per minute, and the fix for that is smaller prompts and tool results, or a paid tier.
+
+
+check on h5...delete 5
+h13 is same as h5
+
+
+skip 26, 13, 52
+
+h23, h24, h27, h28, h31, h34, h36, h37, h38, h39, h40
+
+why does it seem like only negative things we found. Also in your search did you check real human sources - not only news outlets. places where nigerians converege like nairaland etc. 
+
+
+
+ISSUES
+
+It guessed guzape for this
+Abuja properts solution, self-contained for rent inside a mini estate life camp junction, rent 1.7m service charge 250k caution deposit 200k Agency fees and legal 25% hurry up working class female needed
+
+
+- it called h36 a two-bedroom even though the video showed 4 bedrooms (maybe the agent's message should be added when calling gemini video)
+
+Possibly wrong area: "Piwoyi back of ShopRite Airport Road" is stored as Wuse, but Piwoyi is on Airport Road, so a Lugbe-side renter could miss it.
+Missing area: the "directly behind ShopRite" listing has no area, so it shows up in every area search with the area marked as not stated.
+Old wording in embeddings: listing 1's embedding_text still says "mini flat". The other rows changed from that type probably do too, which could slightly skew ranking.
+Security: RLS is still off on all tables. Findings going into area_profiles could be changed by anyone with the anon key, so I'd turn it on before loading them.
+
+Standard one bedroom apartment for rent 1,3 million naira twenty five pacent agent fees location fha caution fees TBD inspection fees 12k - called this gwarinpa
+h52 [1:31 PM] To Let Pyakasa lugbe self-contain Rent 800k Agency and legal 200k..bb   missed the A/L fee
+
+python -m streamlit run ui/ingest_app.py
+
+
+
+you'll help me upload houses into new listing. agent messages are in the attached document (if you're doing h40 you pick the message attached to h40 in the document). 
+For the video, use the filepath - the base path is thesame just change the house number for 
+each house you're doing and end with mp4. for folder name, use 
+the house you're currently working on e.g h41, h43 etc. agent's number is fixed. After processing, 
+before saving, there might be a message in the save region telling you the house looks like 
+another house, in such cases, alert me do decide before we save. 
+Also if anything looks off in the returned data from processing, let me know before you save. 
+
+let's do h41, h42, h44, h45, h46, h48, h49, h50
+
+
+h42 apo-wumba vs apo-dutse
+h49 to pyakasa
+
+
+Worth checking in the app itself: the “Move-in total” doesn’t include the yearly service charge. It showed up on h41 (3,435,000 instead of 3,545,000) and h45 (5,415,000 instead of 5,815,000). 
+If move-in costs are meant to include service charge, that calculation needs fixing.
+
+
+let's do h51, h52, h54, h57, h60, h61, h65, h66, h67, h68, h69
+
+skipping h67
+
+
+
+prompt injection
+Prevent the model from answering just any question

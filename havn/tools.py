@@ -23,7 +23,7 @@ from __future__ import annotations
 
 import re
 from decimal import Decimal
-from typing import Any, Optional
+from typing import Any, Literal, Optional
 
 from pydantic import BaseModel, Field
 from sqlalchemy import String, cast, or_, select
@@ -38,8 +38,11 @@ if not __package__:
 from havn.db import session_scope
 from havn.embedding import embed_query
 from havn.extract import AreaLiteral, PropertyTypeLiteral
-from havn.models import Property
+from havn.models import AreaProfile, Property
+from havn.places import TOPICS, area_hint, get_profile, profile_view
 from havn.vocab import matching_types, property_type_guide
+
+TopicLiteral = Literal[TOPICS]  # type: ignore[valid-type]
 
 REF_LENGTH = 6
 # Up to 8: the first dash in a UUID comes after its eighth character.
@@ -91,6 +94,19 @@ class SearchArgs(BaseModel):
 
 class DetailsArgs(BaseModel):
     ref: str = Field(description="The property's ref, e.g. '#c2a681'")
+
+
+class AreaArgs(BaseModel):
+    area: AreaLiteral = Field(description="The district.")
+    places: list[str] = Field(
+        default_factory=list,
+        description="Places in the district to look up: a home's places from its "
+        "area_info, or the known_places name matching one the renter typed. "
+        "Empty for the district alone.",
+    )
+    topics: list[TopicLiteral] = Field(
+        default_factory=list, description="Only these topics, when the renter asked about one. Empty for all."
+    )
 
 
 # --- helpers -----------------------------------------------------------------
@@ -186,7 +202,7 @@ def _not_stated(prop: Property, args: SearchArgs) -> list[str]:
     return [label for used, value, label in checks if used and value is None]
 
 
-def _card(prop: Property, args: SearchArgs) -> dict:
+def _card(prop: Property, args: SearchArgs, profiles: dict | None = None) -> dict:
     return _drop_empty({
         "ref": ref_of(prop),
         "type": _type_label(prop),
@@ -199,6 +215,7 @@ def _card(prop: Property, args: SearchArgs) -> dict:
         "eligibility": prop.eligibility_notes,
         "heads_up": renter_notes(prop),
         "not_stated": _not_stated(prop, args),
+        "area_info": area_hint((profiles or {}).get(prop.area), prop.area, getattr(prop, "places", None)),
     })
 
 
@@ -251,9 +268,25 @@ def search_properties(args: SearchArgs) -> dict:
             statement = statement.order_by(Property.rent.asc().nulls_last())
 
         rows = session.execute(statement.limit(args.limit)).scalars().all()
-        results = [_card(prop, args) for prop in rows]
+        areas = {prop.area for prop in rows if prop.area}
+        profiles = {
+            profile.area: profile
+            for profile in session.execute(select(AreaProfile).where(AreaProfile.area.in_(areas))).scalars()
+        } if areas else {}
+        results = [_card(prop, args, profiles) for prop in rows]
 
     return {"count": len(results), "results": results}
+
+
+# --- get_area_profile --------------------------------------------------------
+
+def get_area_profile(args: AreaArgs) -> dict:
+    """Human-approved findings for places in a district, plus the district-wide ones.
+
+    An exact read of one row: no search, no model call, nothing fetched from the web.
+    """
+    with session_scope() as session:
+        return profile_view(get_profile(session, args.area), args.area, args.places, args.topics)
 
 
 # --- get_property_details ----------------------------------------------------
@@ -361,6 +394,7 @@ def _tool_schema(name: str, description: str, args_model: type[BaseModel]) -> di
 TOOLS = {
     "search_properties": (search_properties, SearchArgs),
     "get_property_details": (get_property_details, DetailsArgs),
+    "get_area_profile": (get_area_profile, AreaArgs),
 }
 
 TOOL_SCHEMAS = [
@@ -375,5 +409,12 @@ TOOL_SCHEMAS = [
         "Full fee breakdown, what the footage shows, eligibility and heads-ups "
         "for one property, by ref.",
         DetailsArgs,
+    ),
+    _tool_schema(
+        "get_area_profile",
+        "Researched, human-approved findings (flooding, power, roads, security, "
+        "network, water, demolition) for places in a district and for the district "
+        "as a whole, each with its source and date, plus the district's known_places.",
+        AreaArgs,
     ),
 ]

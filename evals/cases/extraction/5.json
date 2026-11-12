@@ -23,7 +23,10 @@
     "unstated_fees": [],
     "eligibility_notes": null,
     "context_conflicts": [],
-    "other_notes": []
+    "other_notes": [],
+    "places": [
+      "Von Road"
+    ]
   },
   "observed": [
     {
@@ -91,6 +94,109 @@
         "other_notes": []
       },
       "seconds": 7.3
+    },
+    {
+      "run_id": "2026-11-05 19:35:10",
+      "at": "2026-11-05T19:35:27",
+      "prompt_hash": "f9af0156",
+      "model": "qwen/qwen3.8-27b",
+      "inputs_hash": "351f2391",
+      "output": {
+        "property_type": "flat",
+        "bedrooms": 1,
+        "area": "Lugbe",
+        "location_raw": "Von Road Lugbe Abuja",
+        "rent": 1300000.0,
+        "caution_fee": 130000.0,
+        "agency_legal_pct": 25.0,
+        "service_charge": 50000.0,
+        "management_fee": null,
+        "management_fee_is_percent": false,
+        "inspection_fee": null,
+        "other_fees": null,
+        "other_fees_note": null,
+        "other_fees_recurring": false,
+        "stated_total_package": null,
+        "unstated_fees": [],
+        "eligibility_notes": null,
+        "features": [
+          "Kitchen Cabinet to be installed"
+        ],
+        "ambiguities": [],
+        "context_conflicts": [],
+        "other_notes": []
+      },
+      "seconds": 11.3
+    },
+    {
+      "run_id": "2026-11-05 19:38:19",
+      "at": "2026-11-05T19:39:26",
+      "prompt_hash": "688fd429",
+      "model": "qwen/qwen3.8-27b",
+      "inputs_hash": "351f2391",
+      "output": {
+        "property_type": "flat",
+        "bedrooms": 1,
+        "area": "Lugbe",
+        "location_raw": "Von Road Lugbe Abuja",
+        "rent": 1300000.0,
+        "caution_fee": 130000.0,
+        "agency_legal_pct": 25.0,
+        "service_charge": 50000.0,
+        "management_fee": null,
+        "management_fee_is_percent": false,
+        "inspection_fee": null,
+        "other_fees": null,
+        "other_fees_note": null,
+        "other_fees_recurring": false,
+        "stated_total_package": null,
+        "unstated_fees": [],
+        "eligibility_notes": null,
+        "features": [
+          "Kitchen Cabinet to be installed"
+        ],
+        "ambiguities": [],
+        "context_conflicts": [],
+        "other_notes": []
+      },
+      "seconds": 11.3
+    },
+    {
+      "run_id": "2026-11-11 17:56:26",
+      "at": "2026-11-11T17:57:24",
+      "prompt_hash": "97daf7f7",
+      "model": "qwen/qwen3.8-27b",
+      "inputs_hash": "351f2391",
+      "output": {
+        "property_type": "flat",
+        "bedrooms": 1,
+        "area": "Lugbe",
+        "location_raw": "Von Road Lugbe Abuja",
+        "places": [
+          "Von Road"
+        ],
+        "rent": 1300000.0,
+        "caution_fee": 130000.0,
+        "agency_legal_pct": 25.0,
+        "service_charge": 50000.0,
+        "management_fee": null,
+        "management_fee_is_percent": false,
+        "inspection_fee": null,
+        "other_fees": null,
+        "other_fees_note": null,
+        "other_fees_recurring": false,
+        "stated_total_package": null,
+        "unstated_fees": [],
+        "eligibility_notes": null,
+        "features": [
+          "own gate",
+          "kitchen cabinet to be installed"
+        ],
+        "ambiguities": [],
+        "context_conflicts": [],
+        "other_notes": []
+      },
+      "seconds": 42.8
     }
   ]
 }

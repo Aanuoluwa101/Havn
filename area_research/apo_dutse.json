@@ -1,0 +1,77 @@
+{
+  "status": "draft: not reviewed, not in the database",
+  "area": "Apo Dutse",
+  "researched_on": "2026-11-11",
+  "curated_by": "Aanu",
+  "curated_at": null,
+  "places": [
+    {
+      "name": "Apo Dutse",
+      "searched_on": "2026-11-11",
+      "searched_for": "flooding, demolition, roads, security, power"
+    },
+    {
+      "name": "Apo Resettlement",
+      "searched_on": "2026-11-11",
+      "searched_for": "the name alone, then flooding, demolition and power"
+    },
+    {
+      "name": "Zone E Extension",
+      "searched_on": null,
+      "searched_for": "not searched yet"
+    },
+    {
+      "name": "Grosvenor Gate Estate",
+      "searched_on": "2026-11-11",
+      "searched_for": "the name alone"
+    },
+    {
+      "name": "Apo-Wumba",
+      "searched_on": "2026-11-11",
+      "searched_for": "the name alone, Wumba demolitions came up"
+    }
+  ],
+  "signals": [
+    {
+      "topic": "demolition",
+      "place": "Apo Dutse",
+      "finding": "The FCTA demolished 11 buildings of three- and four-bedroom flats in Apo-Dutse in October 2025. Its development control director said the site sat under a high-tension line, near a stream channel and in the way of a planned bridge, that approval had been refused, and that no compensation would be paid. The report does not say exactly where in Apo-Dutse.",
+      "source_type": "news_report_of_official_statement",
+      "source_url": "https://gazettengr.com/abuja-fcta-demolishes-11-buildings-under-high-tension-in-apo-dutse/",
+      "as_of": "2025-10-17"
+    },
+    {
+      "topic": "demolition",
+      "place": "Apo-Wumba",
+      "finding": "In May 2025 the FCTA ordered more than 10 duplexes in Wumba District, near Apo, demolished within 48 hours, saying they were built on a green area without approval and against repeated stop-work orders.",
+      "source_type": "news_report_of_official_statement",
+      "source_url": "https://gazettengr.com/fcta-orders-demolition-of-over-10-illegal-duplexes/",
+      "as_of": "2025-05-08"
+    },
+    {
+      "topic": "demolition",
+      "place": "Apo-Wumba",
+      "finding": "Daily Trust reported that on 24 September 2025 homes in God's Own Estate, Wumba (within CBN Estate along Lokogoma Road), were demolished and residents evicted under a court order, with over 200 police reportedly present. Residents called it illegal enforcement and said they had not been told of any court case; the authorities had not responded at publication.",
+      "source_type": "news_report_of_residents",
+      "source_url": "https://dailytrust.com/?p=1806730",
+      "as_of": "2025-09-26"
+    }
+  ],
+  "for_the_reviewer": {
+    "found_nothing_on": [
+      "Apo Resettlement and Grosvenor Gate Estate, on anything.",
+      "Power or water anywhere in Apo Dutse.",
+      "Security after 2022 (the 2020-22 items were a shooting and a market dispute, left out as too old)."
+    ],
+    "not_searched": "Water and mobile network were not searched place by place: I found nothing district-specific on either in the general searches. The only water reporting was FCT-wide (residents across Abuja relying on boreholes and vendors in 2026), which is not about this district, so it is not a finding.",
+    "people_rather_than_news": "Nairaland returns 403 to my page reader and Reddit is blocked to my search tool, as with Lugbe, so every finding is from news. If you paste threads about this district I can add them as forum_post findings.",
+    "left_out_on_purpose": [
+      "Vanguard, August 2026: a former NUJ chairman blamed a flash flood on 'the narrowing of the canal at Gudu/Apo just opposite Bakangizo Supermarket'. Gudu/Apo is not clearly Apo Dutse, so it is not a finding.",
+      "FEMA reopened barricaded roads including Apo-Dutse in November 2023: a fire-prevention step, not a road condition."
+    ],
+    "questions": [
+      "Wumba is its own district on the FCDA map, and it is not on our district list. Is 'Apo-Wumba' really in Apo Dutse, or should the listing's area change? Both Wumba findings hang on that.",
+      "Zone E Extension was not searched: it reads like part of Apo Resettlement. Should it be its own place?"
+    ]
+  }
+}

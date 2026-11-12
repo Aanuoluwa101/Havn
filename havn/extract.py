@@ -20,9 +20,11 @@ model quietly getting a sum wrong is a renter budgeting against a wrong number.
 """
 from __future__ import annotations
 
+import re
+import unicodedata
 from typing import Literal, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 if not __package__:
     # Run as a plain file (python havn/extract.py): put the project root on the path so
@@ -50,6 +52,29 @@ UnstatedFee = Literal[
 ]
 
 
+def plain_letters(text: str | None) -> str | None:
+    """Undo look-alike letters and drop emoji, for a field people read and geocoding searches.
+
+    Goes by each character's Unicode name ("LATIN CAPITAL LETTER H WITH STROKE" is
+    H), so there is no list of spellings to keep growing. The model is asked to do
+    this too but managed it one time in three on "JÄĦÎ".
+    """
+    if text is None:
+        return None
+    letters = []
+    for char in text:
+        latin = re.match(r"LATIN (CAPITAL|SMALL) LETTER ([A-Z])\b", unicodedata.name(char, ""))
+        if char.isascii():
+            letters.append(char)
+        elif latin:
+            letters.append(latin[2] if latin[1] == "CAPITAL" else latin[2].lower())
+        elif unicodedata.category(char)[0] in "LN":
+            letters.append(char)  # another script, not an imitation we can name
+        elif unicodedata.category(char)[0] == "Z":
+            letters.append(" ")
+    return " ".join("".join(letters).split()) or None
+
+
 class Extraction(BaseModel):
     """What the agent's message says about the one house a listing is."""
 
@@ -67,9 +92,29 @@ class Extraction(BaseModel):
     )
     location_raw: Optional[str] = Field(
         default=None,
-        description="Location exactly as the source wrote it, including estate or "
-        "landmark, e.g. 'Trademoore Estate phase 3, lugbe'",
+        description="Location in the source's own words, including estate or landmark, "
+        "e.g. 'Trademoore Estate phase 3, lugbe'. Plain letters only: look-alike "
+        "characters become the letter they imitate, and emoji are dropped.",
     )
+
+    places: list[str] = Field(
+        default_factory=list,
+        description="Named places inside the district that the location gives: estates, "
+        "roads, named neighbourhoods; a landmark only when nothing else is named. In the "
+        "source's own words, without the district, phase or plot numbers. Empty when the "
+        "location is just the district.",
+    )
+
+    @field_validator("location_raw")
+    @classmethod
+    def _plain_location(cls, value: str | None) -> str | None:
+        return plain_letters(value)
+
+    @field_validator("places")
+    @classmethod
+    def _plain_places(cls, value: list[str]) -> list[str]:
+        cleaned = [plain_letters(name) for name in value]
+        return list(dict.fromkeys(name for name in cleaned if name))
 
     rent: Optional[float] = Field(default=None, description="Annual rent in naira")
     caution_fee: Optional[float] = Field(default=None, description="Naira")
@@ -170,13 +215,27 @@ Normalise as you read:
   emoji. Read straight through it.
 
 Rules:
+- If the location names a district on the allowed list, `area` is exactly that district. Copy the name; do not pick a similar-looking one.
 - `area` is the canonical Abuja district the property sits in, and it is what
   every filtered search matches on, so work it out whenever the source gives you
   anything to work with. Agents write estates and landmarks far more often than
   district names, and often obfuscated: "JAHI" (however it is spelled) is Jahi,
   "trade more estate phase 3, lugbe" and "peace village Catholic Church" are
   both Lugbe. Leave `area` null only when the source names no location at all.
-  `location_raw` still keeps whatever the source actually wrote, verbatim.
+  `location_raw` keeps the source's own words, not the district: do not correct,
+  expand or tidy them. But write it in plain letters A-Z only, never copying a
+  look-alike character or emoji, because renters read this field and geocoding
+  searches on it. A source that writes "ĞÄŔĶÏ 📍📍" gives `location_raw` "GARKI".
+- `places` names the places inside the district that the location gives, so
+  what is known about each can be looked up: estates, roads and streets, named
+  neighbourhoods. Use the source's words without the district, phase or plot
+  numbers. A landmark counts only when nothing else is named. A location that is
+  just the district gives an empty list. For example:
+  "Seman Estate behind Dunamis church Lugbe airport road" -> ["Seman Estate", "airport road"]
+  "directly behind Lugbe ShopRite" -> ["ShopRite"]
+  "Gwarinpa Extension by Mabglobal Estate" -> ["Gwarinpa Extension", "Mabglobal Estate"]
+  "Apo Resettlement, zone E extension" -> ["Apo Resettlement", "zone E extension"]
+  "WUYE" -> []
 - `property_type` is the kind of home, never its size; the bedroom count goes in
   `bedrooms`. Choose the type whose wordings fit the listing:
 {property_types}

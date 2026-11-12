@@ -19,8 +19,28 @@ if not __package__:
     from pathlib import Path
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+import re
+
 from havn.extract import Extraction
 from havn.media import MediaAnalysis
+from havn.vocab import AREAS
+
+
+def check_area_against_location(extraction: Extraction) -> list[str]:
+    """Flag an `area` that disagrees with a listed district named in `location_raw`.
+
+    The extraction model has answered "Gwarinpa" while copying "Estate at Galadimawa"
+    into `location_raw`, and `area` is what every filtered search matches on, so a
+    wrong one hides the home. This flags and never corrects: a location can name a
+    nearby district too ("close to Jabi"), and that call belongs to the human.
+    """
+    location = extraction.location_raw or ""
+    named = [a for a in AREAS if re.search(rf"\b{re.escape(a)}\b", location, re.IGNORECASE)]
+    if not named or extraction.area in named:
+        return []
+    return [f"Location says '{location}', which names {' / '.join(named)}, "
+            f"but the area is {extraction.area or 'empty'}."]
+
 
 def compare_claims_and_footage(
     extraction: Extraction, media: MediaAnalysis | None
@@ -100,6 +120,7 @@ def build_confidence_notes(
     notes = {
         "source_conflicts": (
             list(context_conflicts)
+            + check_area_against_location(extraction)
             + compare_claims_and_footage(extraction, media)
         ),
         "footage_concerns": footage_concerns(media),

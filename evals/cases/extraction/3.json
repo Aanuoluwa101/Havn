@@ -24,7 +24,10 @@
     "unstated_fees": [],
     "eligibility_notes": null,
     "context_conflicts": [],
-    "other_notes": []
+    "other_notes": [],
+    "places": [
+      "trade more estate"
+    ]
   },
   "observed": [
     {
@@ -87,6 +90,172 @@
         "other_notes": []
       },
       "seconds": 0.8
+    },
+    {
+      "run_id": "2026-11-05 19:35:10",
+      "at": "2026-11-05T19:35:15",
+      "prompt_hash": "f9af0156",
+      "model": "qwen/qwen3.8-27b",
+      "inputs_hash": "69ed4aae",
+      "output": {
+        "property_type": "flat",
+        "bedrooms": 1,
+        "area": "Lugbe",
+        "location_raw": "trade more estate phase 3, lugbe",
+        "rent": 1000000.0,
+        "caution_fee": null,
+        "agency_legal_pct": null,
+        "service_charge": null,
+        "management_fee": null,
+        "management_fee_is_percent": false,
+        "inspection_fee": null,
+        "other_fees": null,
+        "other_fees_note": null,
+        "other_fees_recurring": false,
+        "stated_total_package": null,
+        "unstated_fees": [],
+        "eligibility_notes": null,
+        "features": [],
+        "ambiguities": [],
+        "context_conflicts": [],
+        "other_notes": []
+      },
+      "seconds": 0.8
+    },
+    {
+      "run_id": "2026-11-05 19:38:19",
+      "at": "2026-11-05T19:38:24",
+      "prompt_hash": "688fd429",
+      "model": "qwen/qwen3.8-27b",
+      "inputs_hash": "69ed4aae",
+      "output": {
+        "property_type": "flat",
+        "bedrooms": 1,
+        "area": "Lugbe",
+        "location_raw": "trade more estate phase 3, lugbe",
+        "rent": 1000000.0,
+        "caution_fee": null,
+        "agency_legal_pct": null,
+        "service_charge": null,
+        "management_fee": null,
+        "management_fee_is_percent": false,
+        "inspection_fee": null,
+        "other_fees": null,
+        "other_fees_note": null,
+        "other_fees_recurring": false,
+        "stated_total_package": null,
+        "unstated_fees": [],
+        "eligibility_notes": null,
+        "features": [],
+        "ambiguities": [
+          "No mention of caution fee, agency/legal, service charge, or inspection fee."
+        ],
+        "context_conflicts": [],
+        "other_notes": []
+      },
+      "seconds": 49.3
+    },
+    {
+      "run_id": "2026-11-11 17:56:26",
+      "at": "2026-11-11T17:56:31",
+      "prompt_hash": "97daf7f7",
+      "model": "qwen/qwen3.8-27b",
+      "inputs_hash": "69ed4aae",
+      "output": {
+        "property_type": "flat",
+        "bedrooms": 1,
+        "area": "Lugbe",
+        "location_raw": "trade more estate phase 3, lugbe",
+        "places": [
+          "trade more estate"
+        ],
+        "rent": 1000000.0,
+        "caution_fee": null,
+        "agency_legal_pct": null,
+        "service_charge": null,
+        "management_fee": null,
+        "management_fee_is_percent": false,
+        "inspection_fee": null,
+        "other_fees": null,
+        "other_fees_note": null,
+        "other_fees_recurring": false,
+        "stated_total_package": null,
+        "unstated_fees": [],
+        "eligibility_notes": null,
+        "features": [],
+        "ambiguities": [],
+        "context_conflicts": [],
+        "other_notes": []
+      },
+      "seconds": 9.4
+    },
+    {
+      "run_id": "2026-11-11 18:00:11",
+      "at": "2026-11-11T18:00:11",
+      "prompt_hash": "97daf7f7",
+      "model": "qwen/qwen3.8-27b",
+      "inputs_hash": "69ed4aae",
+      "output": {
+        "property_type": "flat",
+        "bedrooms": 1,
+        "area": "Lugbe",
+        "location_raw": "trade more estate phase 3, lugbe",
+        "places": [
+          "trade more estate"
+        ],
+        "rent": 1000000.0,
+        "caution_fee": null,
+        "agency_legal_pct": null,
+        "service_charge": null,
+        "management_fee": null,
+        "management_fee_is_percent": false,
+        "inspection_fee": null,
+        "other_fees": null,
+        "other_fees_note": null,
+        "other_fees_recurring": false,
+        "stated_total_package": null,
+        "unstated_fees": [],
+        "eligibility_notes": null,
+        "features": [],
+        "ambiguities": [],
+        "context_conflicts": [],
+        "other_notes": []
+      },
+      "seconds": 34.6
+    },
+    {
+      "run_id": "2026-11-11 18:00:11",
+      "at": "2026-11-11T18:00:46",
+      "prompt_hash": "97daf7f7",
+      "model": "qwen/qwen3.8-27b",
+      "inputs_hash": "69ed4aae",
+      "output": {
+        "property_type": "flat",
+        "bedrooms": 1,
+        "area": "Lugbe",
+        "location_raw": "trade more estate phase 3, lugbe",
+        "places": [
+          "trade more estate"
+        ],
+        "rent": 1000000.0,
+        "caution_fee": null,
+        "agency_legal_pct": null,
+        "service_charge": null,
+        "management_fee": null,
+        "management_fee_is_percent": false,
+        "inspection_fee": null,
+        "other_fees": null,
+        "other_fees_note": null,
+        "other_fees_recurring": false,
+        "stated_total_package": null,
+        "unstated_fees": [],
+        "eligibility_notes": null,
+        "features": [],
+        "ambiguities": [],
+        "context_conflicts": [],
+        "other_notes": []
+      },
+      "seconds": 10.6
     }
   ]
 }

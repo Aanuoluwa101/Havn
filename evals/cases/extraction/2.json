@@ -23,7 +23,8 @@
     "unstated_fees": [],
     "eligibility_notes": null,
     "context_conflicts": [],
-    "other_notes": []
+    "other_notes": [],
+    "places": []
   },
   "observed": [
     {
@@ -89,6 +90,103 @@
         "other_notes": []
       },
       "seconds": 0.8
+    },
+    {
+      "run_id": "2026-11-05 19:35:10",
+      "at": "2026-11-05T19:35:12",
+      "prompt_hash": "f9af0156",
+      "model": "qwen/qwen3.8-27b",
+      "inputs_hash": "38c38e11",
+      "output": {
+        "property_type": "self_contain",
+        "bedrooms": 1,
+        "area": "Utako",
+        "location_raw": "Utako",
+        "rent": 2500000.0,
+        "caution_fee": 200000.0,
+        "agency_legal_pct": 20.0,
+        "service_charge": 300000.0,
+        "management_fee": null,
+        "management_fee_is_percent": false,
+        "inspection_fee": 15000.0,
+        "other_fees": null,
+        "other_fees_note": null,
+        "other_fees_recurring": false,
+        "stated_total_package": null,
+        "unstated_fees": [],
+        "eligibility_notes": null,
+        "features": [
+          "spacious",
+          "serene environment"
+        ],
+        "ambiguities": [],
+        "context_conflicts": [],
+        "other_notes": []
+      },
+      "seconds": 3.3
+    },
+    {
+      "run_id": "2026-11-05 19:38:19",
+      "at": "2026-11-05T19:38:21",
+      "prompt_hash": "688fd429",
+      "model": "qwen/qwen3.8-27b",
+      "inputs_hash": "38c38e11",
+      "output": {
+        "property_type": "self_contain",
+        "bedrooms": 1,
+        "area": "Utako",
+        "location_raw": "Utako",
+        "rent": 2500000.0,
+        "caution_fee": 200000.0,
+        "agency_legal_pct": 20.0,
+        "service_charge": 300000.0,
+        "management_fee": null,
+        "management_fee_is_percent": false,
+        "inspection_fee": 15000.0,
+        "other_fees": null,
+        "other_fees_note": null,
+        "other_fees_recurring": false,
+        "stated_total_package": null,
+        "unstated_fees": [],
+        "eligibility_notes": null,
+        "features": [],
+        "ambiguities": [],
+        "context_conflicts": [],
+        "other_notes": []
+      },
+      "seconds": 2.5
+    },
+    {
+      "run_id": "2026-11-11 17:56:26",
+      "at": "2026-11-11T17:56:30",
+      "prompt_hash": "97daf7f7",
+      "model": "qwen/qwen3.8-27b",
+      "inputs_hash": "38c38e11",
+      "output": {
+        "property_type": "self_contain",
+        "bedrooms": 1,
+        "area": "Utako",
+        "location_raw": "Utako",
+        "places": [],
+        "rent": 2500000.0,
+        "caution_fee": 200000.0,
+        "agency_legal_pct": 20.0,
+        "service_charge": 300000.0,
+        "management_fee": null,
+        "management_fee_is_percent": false,
+        "inspection_fee": 15000.0,
+        "other_fees": null,
+        "other_fees_note": null,
+        "other_fees_recurring": false,
+        "stated_total_package": null,
+        "unstated_fees": [],
+        "eligibility_notes": null,
+        "features": [],
+        "ambiguities": [],
+        "context_conflicts": [],
+        "other_notes": []
+      },
+      "seconds": 1.0
     }
   ]
 }

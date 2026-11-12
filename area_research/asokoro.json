@@ -1,0 +1,41 @@
+{
+  "status": "draft: not reviewed, not in the database",
+  "area": "Asokoro",
+  "researched_on": "2026-11-11",
+  "curated_by": "Aanu",
+  "curated_at": null,
+  "places": [
+    {
+      "name": "Asokoro",
+      "searched_on": "2026-11-11",
+      "searched_for": "flooding, security, power, roads, water"
+    },
+    {
+      "name": "NAF Valley Estate",
+      "searched_on": "2026-11-11",
+      "searched_for": "the name alone, then flooding, security and power"
+    }
+  ],
+  "signals": [
+    {
+      "topic": "flooding",
+      "place": "Asokoro",
+      "finding": "Vanguard reported that a Tuesday-night downpour in August 2026 flooded homes in Asokoro: a diplomat's two official cars were submerged, and a resident who had lived on the same street since 2008 described water entering his compound. The report names no street or estate.",
+      "source_type": "news_report_of_residents",
+      "source_url": "https://allafrica.com/stories/202608240811.html",
+      "as_of": "2026-08-23"
+    }
+  ],
+  "for_the_reviewer": {
+    "found_nothing_on": [
+      "NAF Valley Estate, on any topic. The only news was a 2024 sewage treatment plant opening and a land dispute with a cooperative, neither of which is a topic here.",
+      "Security, power, roads or water in Asokoro (only 2023 road resurfacing, too old and not specific)."
+    ],
+    "not_searched": "Water and mobile network were not searched place by place: I found nothing district-specific on either in the general searches. The only water reporting was FCT-wide (residents across Abuja relying on boreholes and vendors in 2026), which is not about this district, so it is not a finding.",
+    "people_rather_than_news": "Nairaland returns 403 to my page reader and Reddit is blocked to my search tool, as with Lugbe, so every finding is from news. If you paste threads about this district I can add them as forum_post findings.",
+    "left_out_on_purpose": [
+      "A property guide calling NAF Valley 'known for a higher level of safety': written to sell."
+    ],
+    "questions": []
+  }
+}

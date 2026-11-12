@@ -92,6 +92,15 @@ oversights — do not "helpfully" add the more complex version back in.
     against the per-minute output quota up front; uncapped it reserved 2,048
     against the free tier's 1,000 and refused with "Request too large", which
     no retry fixes. Real extractions use ~170–350 output tokens.
+  - **Groq's free tier also caps this model at 200,000 tokens a day**, and an
+    extraction costs about 3,200, so roughly 60 a day across ingestion and evals.
+  - **qwen can name the wrong `area` while copying the right place into
+    `location_raw`**: "Estate at Galadimawa" came back as Gwarinpa in 5 of 6 runs,
+    and Piwoyi as Gwarinpa in 3 of 3. So the prompt says to copy a listed district
+    when one is named, and `check_area_against_location` (`havn/confidence.py`)
+    flags any remaining mismatch in `source_conflicts` for the human. It never
+    corrects, which is why this is not the deleted area resolver coming back.
+    Moving `location_raw` ahead of `area` in the schema was tried and did not help.
   - `Extraction` is flat: one message, one house, one set of fields — there is
     no "unit" concept. See "One listing is one house" below. (An earlier list
     of units let qwen emit the same unit twice for a fee-heavy message, which
@@ -134,8 +143,12 @@ oversights — do not "helpfully" add the more complex version back in.
   Streamlit page that calls `havn/ingest.py` directly (no FastAPI endpoints
   yet — those come with the chat backend). It holds the processed candidate
   in `session_state` so Streamlit's rerun-on-every-click never repeats the
-  Gemini call. Videos and photos can be watched before Process, on both tabs, so
-  a listing can be rejected without spending a Gemini request. Review fields are editable: an edit goes through
+  Gemini call. Media can be uploaded or given as local file paths, which are
+  copied into the listing folder (for browser automation, which cannot use a
+  file picker). Videos and photos can be watched before Process, on both tabs, so
+  a listing can be rejected without spending a Gemini request. A failed media
+  analysis has a Try again button (`retry_media`), which keeps the fields and any
+  hand edits and refreshes only what the video may reach. Review fields are editable: an edit goes through
   `edit_candidate`, which re-derives the move-in total, notes and embedding
   text in Python (the model is never asked to recompute) and records
   `edited_by_hand` in `confidence_notes`. Media uploads to Storage happen in
@@ -268,17 +281,104 @@ given the manual dedup decision above. Flow:
    one (e.g. a second agent's message about a property already in the
    table). Insert or update accordingly.
 
-### Area-profile advisory (periodic batch, not live per chat turn)
+### Area-profile advisory (researched at ingestion, not live per chat turn)
 
-Abuja has a small, fixed set of named districts. **Do not do live web search
-per chat turn for neighborhood questions** — slow, costs a call every time,
-and non-deterministic. Instead: a periodic (e.g. monthly) batch job runs
-targeted searches per named area, extracts structured signals (power
-reliability, security mentions, network coverage), and a human curates the
-result before it goes live. Complaints skew over-represented online, so
-profiles hedge ("some residents have mentioned X, as of [date]") and cite
-source type, never assert settled fact. Cache the curated profile; chat-time
-lookups are a fast DB read.
+**Do not do live web search per chat turn for neighborhood questions** -- slow,
+costs a call every time, and non-deterministic. Research happens when ingestion
+brings a listing to a place we have nothing recent on, and a human approves the
+findings before they go live. This replaced a monthly batch over every district
+in November 2026: it only researches places that have listings, and it picks up
+the street or estate the listing names. **For now the research step is manual**
+(a Claude Code session drafts `area_research/<area>.json`, the human checks it);
+the script comes when that gets tedious. Built in November 2026 (`havn/places.py`):
+a draft goes live with `python -m havn.places load <draft>`, which refuses one
+with no `curated_by`; `python -m havn.places unsearched` lists what is waiting for
+research. Places on existing rows came from a checked backfill
+(`area_research/places_backfill.json`, applied with `python -m havn.places
+backfill`, which refuses one with no `checked_by`). As of 12 November 2026 all 13
+districts with listings are live; nine places are still unresearched (six of
+them in Lugbe, added by the backfill).
+
+- **Findings belong to a place, not a listing.** Three Lugbe homes must not mean
+  three rounds of research, conflicting answers and three rows to correct.
+- **Each district keeps a list of places**, the district itself included:
+  `area_profiles.places`, JSONB `[{"name", "searched_on"}]`. `searched_on` is
+  null until that place has been researched, so "searched and found nothing"
+  stays distinct from "never looked". It is per place, not per topic: a place is
+  researched across every topic in one sitting. A row's place dates and findings
+  count only once `curated_at` is set: ingestion creates the row early, just to
+  hold the place list.
+- **Every finding names exactly one place from that list** (`place`, which
+  replaced a free-text `scope`), so picking findings for a place is an exact
+  match and one estate's flooding is never told as the whole district's. A
+  finding about two places is stored twice.
+- **Each property stores its places** (`properties.places`, `ARRAY(Text)`, names
+  from the district's list). Extraction suggests them from the message
+  (`Extraction.places`, in the source's words), using examples taken from
+  listings that are not eval cases, and the extraction eval scores them as a set.
+  At review the human picks each in a multiselect of the district's places (a
+  different spelling of a known place is just picked; the CLI asks for a
+  comma-separated list) or types a new one. Picking a spelling is not recorded in
+  `edited_by_hand`: it is the review working, not the model failing. A new place
+  joins the list unsearched, in `persist`, so a discarded listing queues nothing. Unsearched places are researched in a batch, e.g. at the
+  end of the day. Kept on the property because the human already did the
+  matching at review; guessing it again from `location_raw` on every chat turn
+  could only be worse.
+- **`places` never filters.** `search_properties` does not take it, so it cannot
+  hide a home. "Von Road" in a query still filters by `area` and ranks by embedding.
+- **The agent decides when to read findings**: `get_area_profile(area, places?,
+  topics?)` returns findings for the given places plus the district-wide ones,
+  each labelled with its place, and `known_places` with their `searched_on`.
+  Tool results are not replayed, so it re-reads when a later turn needs it
+  (a database read, no model call). What must not depend on the agent remembering
+  is in code: each `search_properties` card carries a short `area_info` hint built
+  from the listing's places (`"Trademore Estate": "3 findings (demolition,
+  flooding): read them with get_area_profile before presenting this home"`,
+  `"Seman Estate": "not researched yet"`), so it knows when there is something to
+  tell. The tool's result also spells out what "found nothing" and "not
+  researched" mean (`found_nothing_means`, `meaning`): the first test run told a
+  renter "no evidence that Seman Estate has been flooded", and a prompt rule
+  alone did not stop it.
+- **The agent matches a typed place name against `known_places`** ("is trade
+  more okay?"). No fuzzy matching in code. No match means "I haven't researched
+  that place", plus what is known about the district. Findings for other places
+  in the district are left out unless the renter asks about the wider area. When
+  district-wide findings are mixed into talk about a place, each stays labelled:
+  "reported on your street" vs "reported elsewhere in Lugbe".
+- **No summary step, and no embeddings.** `area = 'Lugbe'` finds every finding
+  exactly, where similar wording would not mean nearby. The chat model writes its
+  answer from the findings themselves: a stored or generated summary costs a call
+  and drops the hedging and dates. `area_profiles.summary` stays empty for now.
+- **Finding nothing is not good news.** Topics are flooding, power, roads,
+  security, network, water, and (proposed) demolition. A topic with no finding is
+  "I found nothing on this", never "no issues": news covers incidents, and a quiet
+  street may just be unreported.
+- **Search for good news too.** The first Lugbe draft was all bad news because
+  every search asked about a problem ("flooding", "kidnapping", "blackout"). Each
+  topic is searched both ways (a road finished, a police post opened, a feeder
+  upgraded). Property sites and estate brochures stay out: they are written to sell.
+- **People, not only news.** Forums (Nairaland, Reddit, X) cover lived detail
+  news never reports: power hours on a street, whether it floods every year.
+  They are `source_type: "forum_post"`, told as one person's account with its
+  date. The research tools cannot read them (Nairaland returns 403 to the page
+  reader, Reddit is blocked to the search tool), so the human pastes threads.
+- **Hedge, attribute, cite.** Complaints skew over-represented online. Each finding
+  says who said it and when, and carries `source_type`, `source_url` and `as_of`
+  (the article's own date: some sites print today's date on old stories). Security
+  reports are incidents, not rates, so districts are never ranked against each other.
+- **A place is re-researched once its `searched_on` is over six months old**,
+  when a new listing arrives in it, and the agent always quotes a finding's date.
+  A place with no new listings needs a refresh by hand.
+- **Chat eval cases still to write** (no chat eval harness exists yet): showing
+  the Trademore listing must mention its flooding with the right date; asking
+  about an unresearched place must get "I haven't researched that", never "no
+  issues"; a home elsewhere in the district must never be called "near" a named
+  place. A rolled-back test run in November 2026 got the second right and the
+  first only partly: it invented a "research date 2024-06-11" and added "plans
+  remain" to the demolition finding, and an earlier run called a Chika home "near
+  Trademore".
+- Researched web pages are untrusted input, the same as an agent's message. The
+  human approval is the gate; nothing from a page reaches chat without it.
 
 ## Trust / anomaly layer
 
@@ -306,6 +406,7 @@ class Property(Base):
     property_type = Column(String)          # controlled vocabulary: "self_contain", "flat", etc. (havn/vocab.py) — not free text; size lives in `bedrooms`, never in the type
     area = Column(String)                   # canonical district, e.g. "Lugbe"
     location_raw = Column(Text)
+    places = Column(ARRAY(Text))            # named places from the district's list, chosen at review; never a filter (see Area-profile advisory)
     lat = Column(Numeric)
     lng = Column(Numeric)
     rent = Column(Numeric)
@@ -382,6 +483,11 @@ summing correctly. Asking for fields and the total in one call, and trusting
 the number that comes back, is the specific mistake this split exists to
 prevent.
 
+`location_raw` is the one place Python still undoes obfuscation
+(`plain_letters` in `havn/extract.py`), because renters read it and geocoding and
+area research search on it, and the model managed it only one run in three. It
+reads each character's Unicode name, so there is no pattern list to grow.
+
 **Ingestion input layout — one listing per run.** `python -m havn.ingest
 <folder>` processes a single listing; there is no batch discovery, because a
 listing is the unit a human reviews and the unit a future dashboard will hand
@@ -396,9 +502,11 @@ distinguishable from a genuinely new property at the human review step.
 `messages`: the chat history, one row per user or assistant message, keyed on
 `session_id` (see Agent tools).
 
-`area_profiles`: separate table, one row per named district, curated, with
-source/date metadata per signal — unaffected by anything above, still a
-distinct table since it's not per-property data.
+`area_profiles`: separate table, one row per named district, human-approved,
+with place/source/date on each signal in `signals`, and the district's place
+list in `places` — a distinct table since it's not per-property data (see
+Area-profile advisory). Both `places` columns were added by hand ALTER in
+November 2026 (`create_all` does not add columns to existing tables).
 
 Storage: one public Supabase Storage bucket (`property-media`) for photos
 and video. Public read is fine for a demo with no sensitive media content —
@@ -473,8 +581,8 @@ the terminal) and the first two tools (`havn/tools.py`). Decisions made with it:
 - **A self-contain search also includes BQs, one way only** (`ALSO_MATCHES`),
   in code because the agent forgetting would hide homes. BQs are always stored
   as `boys_quarters`, and every BQ carries a confirm-the-facilities heads-up.
-- **No area talk, no commutes, no contact yet** — the system prompt makes the
-  agent say so rather than answer from general knowledge.
+- **Area talk only from `get_area_profile`; no commutes or contact yet** — the
+  system prompt makes the agent say so rather than answer from general knowledge.
 - Every naira figure the agent quotes, agency/legal as an amount included, is
   computed in `tools.py`; the prompt forbids the agent its own arithmetic.
 
@@ -484,8 +592,9 @@ the terminal) and the first two tools (`havn/tools.py`). Decisions made with it:
 - `get_commute_estimate` — **tool call, not RAG.** Deterministic API lookup
   (Distance Matrix), not retrieval over unstructured text. Keep the
   terminology precise in code and docs.
-- `get_area_profile` — **this one is the actual RAG-shaped piece** — reads
-  the curated, cached `area_profiles` table.
+- `get_area_profile(area, places?, topics?)` — **this one is the actual
+  RAG-shaped piece** — reads the human-approved `area_profiles` row for a
+  district, by exact match; the agent decides when to call it.
 - `flag_similar_properties` — duplicate/anomaly detection across property
   rows (see Trust / anomaly layer).
 - `draft_handoff_message` — returns a wa.me link with a pre-filled message;
@@ -505,6 +614,8 @@ the terminal) and the first two tools (`havn/tools.py`). Decisions made with it:
 5. Commute advisory (cheap, deterministic — ship before area-profile).
 6. Trust/anomaly layer.
 7. Area-profile advisory (needs real curation time — can slip if tight).
+   Started ahead of 5 and 6 in November 2026. Built (places, loader, tool, card
+   hints); all 13 districts with listings are live.
 8. Scheduling handoff (wa.me).
 9. Evaluation harness — should be running from early on, not bolted on.
 10. Deployment.

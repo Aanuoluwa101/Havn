@@ -24,7 +24,10 @@
     "unstated_fees": [],
     "eligibility_notes": null,
     "context_conflicts": [],
-    "other_notes": []
+    "other_notes": [],
+    "places": [
+      "peace village Catholic Church"
+    ]
   },
   "observed": [
     {
@@ -93,6 +96,185 @@
         "other_notes": []
       },
       "seconds": 0.7
+    },
+    {
+      "run_id": "2026-11-05 19:35:10",
+      "at": "2026-11-05T19:35:38",
+      "prompt_hash": "f9af0156",
+      "model": "qwen/qwen3.8-27b",
+      "inputs_hash": "4b132a4a",
+      "output": {
+        "property_type": "self_contain",
+        "bedrooms": 1,
+        "area": "Lugbe",
+        "location_raw": "peace village Catholic Church, Lugbe",
+        "rent": 500000.0,
+        "caution_fee": 50000.0,
+        "agency_legal_pct": 20.0,
+        "service_charge": null,
+        "management_fee": null,
+        "management_fee_is_percent": false,
+        "inspection_fee": null,
+        "other_fees": null,
+        "other_fees_note": null,
+        "other_fees_recurring": false,
+        "stated_total_package": null,
+        "unstated_fees": [],
+        "eligibility_notes": null,
+        "features": [
+          "water running inside",
+          "wardrobe"
+        ],
+        "ambiguities": [],
+        "context_conflicts": [],
+        "other_notes": []
+      },
+      "seconds": 12.4
+    },
+    {
+      "run_id": "2026-11-05 19:38:19",
+      "at": "2026-11-05T19:39:37",
+      "prompt_hash": "688fd429",
+      "model": "qwen/qwen3.8-27b",
+      "inputs_hash": "4b132a4a",
+      "output": {
+        "property_type": "self_contain",
+        "bedrooms": 1,
+        "area": "Lugbe",
+        "location_raw": "peace village Catholic Church, Lugbe",
+        "rent": 500000.0,
+        "caution_fee": 50000.0,
+        "agency_legal_pct": 20.0,
+        "service_charge": null,
+        "management_fee": null,
+        "management_fee_is_percent": false,
+        "inspection_fee": null,
+        "other_fees": null,
+        "other_fees_note": null,
+        "other_fees_recurring": false,
+        "stated_total_package": null,
+        "unstated_fees": [],
+        "eligibility_notes": null,
+        "features": [
+          "water running inside",
+          "wardrobe"
+        ],
+        "ambiguities": [],
+        "context_conflicts": [],
+        "other_notes": []
+      },
+      "seconds": 12.3
+    },
+    {
+      "run_id": "2026-11-11 17:56:26",
+      "at": "2026-11-11T17:58:07",
+      "prompt_hash": "97daf7f7",
+      "model": "qwen/qwen3.8-27b",
+      "inputs_hash": "4b132a4a",
+      "output": {
+        "property_type": "self_contain",
+        "bedrooms": 1,
+        "area": "Lugbe",
+        "location_raw": "peace village Catholic Church, Lugbe",
+        "places": [
+          "peace village Catholic Church"
+        ],
+        "rent": 500000.0,
+        "caution_fee": 50000.0,
+        "agency_legal_pct": 20.0,
+        "service_charge": null,
+        "management_fee": null,
+        "management_fee_is_percent": false,
+        "inspection_fee": null,
+        "other_fees": null,
+        "other_fees_note": null,
+        "other_fees_recurring": false,
+        "stated_total_package": null,
+        "unstated_fees": [],
+        "eligibility_notes": null,
+        "features": [
+          "water running inside",
+          "wardrobe"
+        ],
+        "ambiguities": [],
+        "context_conflicts": [],
+        "other_notes": []
+      },
+      "seconds": 43.0
+    },
+    {
+      "run_id": "2026-11-11 18:00:11",
+      "at": "2026-11-11T18:00:57",
+      "prompt_hash": "97daf7f7",
+      "model": "qwen/qwen3.8-27b",
+      "inputs_hash": "4b132a4a",
+      "output": {
+        "property_type": "self_contain",
+        "bedrooms": 1,
+        "area": "Lugbe",
+        "location_raw": "peace village Catholic Church, Lugbe",
+        "places": [
+          "peace village Catholic Church"
+        ],
+        "rent": 500000.0,
+        "caution_fee": 50000.0,
+        "agency_legal_pct": 20.0,
+        "service_charge": null,
+        "management_fee": null,
+        "management_fee_is_percent": false,
+        "inspection_fee": null,
+        "other_fees": null,
+        "other_fees_note": null,
+        "other_fees_recurring": false,
+        "stated_total_package": null,
+        "unstated_fees": [],
+        "eligibility_notes": null,
+        "features": [
+          "water running inside",
+          "wardrobe"
+        ],
+        "ambiguities": [],
+        "context_conflicts": [],
+        "other_notes": []
+      },
+      "seconds": 16.1
+    },
+    {
+      "run_id": "2026-11-11 18:00:11",
+      "at": "2026-11-11T18:01:13",
+      "prompt_hash": "97daf7f7",
+      "model": "qwen/qwen3.8-27b",
+      "inputs_hash": "4b132a4a",
+      "output": {
+        "property_type": "self_contain",
+        "bedrooms": 1,
+        "area": "Lugbe",
+        "location_raw": "peace village Catholic Church, Lugbe",
+        "places": [
+          "peace village Catholic Church"
+        ],
+        "rent": 500000.0,
+        "caution_fee": 50000.0,
+        "agency_legal_pct": 20.0,
+        "service_charge": null,
+        "management_fee": null,
+        "management_fee_is_percent": false,
+        "inspection_fee": null,
+        "other_fees": null,
+        "other_fees_note": null,
+        "other_fees_recurring": false,
+        "stated_total_package": null,
+        "unstated_fees": [],
+        "eligibility_notes": null,
+        "features": [
+          "water running inside",
+          "wardrobe"
+        ],
+        "ambiguities": [],
+        "context_conflicts": [],
+        "other_notes": []
+      },
+      "seconds": 13.6
     }
   ]
 }

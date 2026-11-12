@@ -87,7 +87,7 @@ _NUMBER_TOLERANCE = 0.005
 _TEXT_SIMILARITY = 0.85
 
 FREE_TEXT = {
-    "extraction": {"location_raw", "other_fees_note", "eligibility_notes", "features",
+    "extraction": {"location_raw", "places", "other_fees_note", "eligibility_notes", "features",
                    "ambiguities", "context_conflicts", "other_notes"},
     "media": {"speech_transcript", "on_screen_text", "newness_evidence",
               "media_consistency", "summary", "concerns", "clear_concerns"},

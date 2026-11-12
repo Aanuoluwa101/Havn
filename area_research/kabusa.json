@@ -1,0 +1,48 @@
+{
+  "status": "draft: not reviewed, not in the database",
+  "area": "Kabusa",
+  "researched_on": "2026-11-11",
+  "curated_by": "Aanu",
+  "curated_at": null,
+  "places": [
+    {
+      "name": "Kabusa",
+      "searched_on": "2026-11-11",
+      "searched_for": "flooding, demolition, roads, security, power"
+    },
+    {
+      "name": "Kabusa Gardens Estate",
+      "searched_on": null,
+      "searched_for": "not searched yet"
+    }
+  ],
+  "signals": [
+    {
+      "topic": "roads",
+      "place": "Kabusa",
+      "finding": "Residents told Daily Trust in August 2026 that Kabusa Road (to Ketti, Pyakasa and the city) had broken up again two years after repairs, with water standing on it in the rains and estate construction trucks adding damage; one trader said it had been bad for over three years. An AMAC councillor said the council had no money for it.",
+      "source_type": "news_report_of_residents",
+      "source_url": "https://dailytrust.com/fct-residents-groan-over-abandoned-road/",
+      "as_of": "2026-08-25"
+    },
+    {
+      "topic": "demolition",
+      "place": "Kabusa",
+      "finding": "Kabusa residents complained in May 2023 of 'wanton' demolition of their buildings and belongings by the FCTA's development control department.",
+      "source_type": "news_report_of_residents",
+      "source_url": "https://gazettengr.com/abuja-kabusa-residents-seek-redress-over-fctas-wanton-demolition-of-properties/",
+      "as_of": "2023-05-09"
+    }
+  ],
+  "for_the_reviewer": {
+    "found_nothing_on": [
+      "Flooding, power or security in Kabusa after 2023 (2016-2023 crime reports left out as old)."
+    ],
+    "not_searched": "Water and mobile network were not searched place by place: I found nothing district-specific on either in the general searches. The only water reporting was FCT-wide (residents across Abuja relying on boreholes and vendors in 2026), which is not about this district, so it is not a finding.",
+    "people_rather_than_news": "Nairaland returns 403 to my page reader and Reddit is blocked to my search tool, as with Lugbe, so every finding is from news. If you paste threads about this district I can add them as forum_post findings.",
+    "left_out_on_purpose": [],
+    "questions": [
+      "Kabusa Gardens Estate was not searched separately."
+    ]
+  }
+}

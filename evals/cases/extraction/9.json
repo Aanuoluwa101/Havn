@@ -23,7 +23,8 @@
     "unstated_fees": [],
     "eligibility_notes": null,
     "context_conflicts": [],
-    "other_notes": []
+    "other_notes": [],
+    "places": []
   },
   "observed": [
     {
@@ -86,6 +87,106 @@
         "other_notes": []
       },
       "seconds": 2.1
+    },
+    {
+      "run_id": "2026-11-05 19:35:10",
+      "at": "2026-11-05T19:36:15",
+      "prompt_hash": "f9af0156",
+      "model": "qwen/qwen3.8-27b",
+      "inputs_hash": "1474b190",
+      "output": {
+        "property_type": "self_contain",
+        "bedrooms": 1,
+        "area": "Gudu",
+        "location_raw": "Gudu",
+        "rent": 1500000.0,
+        "caution_fee": null,
+        "agency_legal_pct": null,
+        "service_charge": null,
+        "management_fee": null,
+        "management_fee_is_percent": false,
+        "inspection_fee": null,
+        "other_fees": null,
+        "other_fees_note": null,
+        "other_fees_recurring": false,
+        "stated_total_package": null,
+        "unstated_fees": [],
+        "eligibility_notes": null,
+        "features": [],
+        "ambiguities": [],
+        "context_conflicts": [],
+        "other_notes": []
+      },
+      "seconds": 11.5
+    },
+    {
+      "run_id": "2026-11-05 19:38:19",
+      "at": "2026-11-05T19:40:52",
+      "prompt_hash": "688fd429",
+      "model": "qwen/qwen3.8-27b",
+      "inputs_hash": "1474b190",
+      "output": {
+        "property_type": "self_contain",
+        "bedrooms": 1,
+        "area": "Gudu",
+        "location_raw": "Gudu",
+        "rent": 1500000.0,
+        "caution_fee": null,
+        "agency_legal_pct": null,
+        "service_charge": null,
+        "management_fee": null,
+        "management_fee_is_percent": false,
+        "inspection_fee": null,
+        "other_fees": null,
+        "other_fees_note": null,
+        "other_fees_recurring": false,
+        "stated_total_package": null,
+        "unstated_fees": [],
+        "eligibility_notes": null,
+        "features": [
+          "luxurious",
+          "massive"
+        ],
+        "ambiguities": [],
+        "context_conflicts": [],
+        "other_notes": []
+      },
+      "seconds": 37.4
+    },
+    {
+      "run_id": "2026-11-11 17:56:26",
+      "at": "2026-11-11T17:59:18",
+      "prompt_hash": "97daf7f7",
+      "model": "qwen/qwen3.8-27b",
+      "inputs_hash": "1474b190",
+      "output": {
+        "property_type": "self_contain",
+        "bedrooms": 1,
+        "area": "Gudu",
+        "location_raw": "Gudu",
+        "places": [],
+        "rent": 1500000.0,
+        "caution_fee": null,
+        "agency_legal_pct": null,
+        "service_charge": null,
+        "management_fee": null,
+        "management_fee_is_percent": false,
+        "inspection_fee": null,
+        "other_fees": null,
+        "other_fees_note": null,
+        "other_fees_recurring": false,
+        "stated_total_package": null,
+        "unstated_fees": [],
+        "eligibility_notes": null,
+        "features": [
+          "luxurious",
+          "massive"
+        ],
+        "ambiguities": [],
+        "context_conflicts": [],
+        "other_notes": []
+      },
+      "seconds": 42.9
     }
   ]
 }

@@ -1,0 +1,72 @@
+{
+  "status": "draft: not reviewed, not in the database",
+  "area": "Gwarinpa",
+  "researched_on": "2026-11-11",
+  "curated_by": "Aanu",
+  "curated_at": null,
+  "places": [
+    {
+      "name": "Gwarinpa",
+      "searched_on": "2026-11-11",
+      "searched_for": "flooding, roads, power, security"
+    },
+    {
+      "name": "7th Avenue",
+      "searched_on": "2026-11-11",
+      "searched_for": "the name with Gwarinpa"
+    },
+    {
+      "name": "Gwarinpa Extension",
+      "searched_on": "2026-11-11",
+      "searched_for": "the name alone"
+    },
+    {
+      "name": "Mabglobal Estate",
+      "searched_on": "2026-11-11",
+      "searched_for": "the name alone, then security"
+    }
+  ],
+  "signals": [
+    {
+      "topic": "flooding",
+      "place": "Gwarinpa",
+      "finding": "A Daily Trust opinion column in August 2026 said that in that month's floods 'in Wuse, Utako, and Gwarinpa, major roads were submerged, cutting off access and stranding commuters'. It does not name which Gwarinpa roads. This is a columnist's view, not a news report.",
+      "source_type": "opinion_column",
+      "source_url": "https://dailytrust.com/?p=1946184",
+      "as_of": "2026-08-29"
+    },
+    {
+      "topic": "roads",
+      "place": "Gwarinpa",
+      "finding": "President Tinubu opened the Jahi-Gwarinpa interchange (Arterial Road N16 at Ring Road II) on 25 June 2026, which officials said ends a chronic choke point between Jahi and Gwarinpa. The FCDA said the Jahi section of the N16 road was still under construction.",
+      "source_type": "news_report_of_official_statement",
+      "source_url": "https://thesun.ng/one-interchange-at-a-time-were-rebuilding-trust-tinubu/",
+      "as_of": "2026-06-26"
+    },
+    {
+      "topic": "security",
+      "place": "Mabglobal Estate",
+      "finding": "In July 2021 Mab Global Estate residents opposed a temporary market on the buffer-zone plot next to the estate. They said shanties there had housed criminals who terrorised the adjoining estates, and that police had found guns and drugs before officials cleared the plot.",
+      "source_type": "news_report_of_residents",
+      "source_url": "https://www.africahousingnews.com/abuja-estate-residents-tackle-lg-over-market-location/",
+      "as_of": "2021-07-12"
+    }
+  ],
+  "for_the_reviewer": {
+    "found_nothing_on": [
+      "7th Avenue and Gwarinpa Extension, on anything.",
+      "Power or water in Gwarinpa."
+    ],
+    "not_searched": "Water and mobile network were not searched place by place: I found nothing district-specific on either in the general searches. The only water reporting was FCT-wide (residents across Abuja relying on boreholes and vendors in 2026), which is not about this district, so it is not a finding.",
+    "people_rather_than_news": "Nairaland returns 403 to my page reader and Reddit is blocked to my search tool, as with Lugbe, so every finding is from news. If you paste threads about this district I can add them as forum_post findings.",
+    "left_out_on_purpose": [
+      "A 2025 temporary-market application near Mabglobal and Efab estates: only a secondary report, date unclear.",
+      "Land disputes and the FHA's suspension of building in its Gwarinpa estates: no bearing on a tenant.",
+      "February 2024 order to demolish Yar Kasuwa market on N16 road: a market, not homes, and old."
+    ],
+    "questions": [
+      "One report places Mabglobal 'in Karsana, Gwarimpa', and Karsana is its own district on our list. Should Mabglobal Estate move?",
+      "The Mabglobal finding is from 2021. Keep it, or drop it as too old (the same question as Lugbe's 2021-22 findings)?"
+    ]
+  }
+}

@@ -71,6 +71,7 @@ from havn.media import (
     describe_media,
 )
 from havn.models import Property
+from havn.places import add_places, known_place_names
 
 console = Console()
 
@@ -256,14 +257,17 @@ def build_candidate(
 def edit_candidate(candidate: Candidate, changes: dict, *, contact_number: str | None = None) -> Candidate:
     """Apply a human's corrections and re-derive everything that depends on them.
 
-    Each change is recorded as "field: old -> new" in the `edited_by_hand` note.
+    Each change is recorded as "field: old -> new" in the `edited_by_hand` note,
+    except `places`: picking the district list's spelling of a place the model
+    wrote its own way is the review step working, not the model getting it wrong.
     """
     changes = {k: v for k, v in changes.items() if getattr(candidate.extraction, k) != v}
-    edits = [f"{k}: {getattr(candidate.extraction, k)!r} -> {v!r}" for k, v in changes.items()]
+    edits = [f"{k}: {getattr(candidate.extraction, k)!r} -> {v!r}" for k, v in changes.items()
+             if k != "places"]
     if contact_number is not None and contact_number != candidate.listing.contact_number:
         edits.append(f"contact_number: {candidate.listing.contact_number!r} -> {contact_number!r}")
         candidate.listing.contact_number = contact_number
-    if not edits:
+    if not changes and not edits:
         return candidate
 
     # Validated, so a typo cannot put a non-vocabulary area into the row.
@@ -274,10 +278,39 @@ def edit_candidate(candidate: Candidate, changes: dict, *, contact_number: str |
     return assemble(candidate)
 
 
+def retry_media(candidate: Candidate, on_step: Callable[[str], None] = _print_step) -> Candidate:
+    """Run a failed media analysis again without discarding the candidate.
+
+    The message's fields stay as they are, hand edits included: what was said in
+    the video never fills a field, so the only things it can change are the two
+    it is allowed to reach, `context_conflicts` and `other_notes`.
+    """
+    candidate.media = analyse_listing_media(candidate.listing, on_step)
+    analysis = candidate.media.analysis
+    if analysis is not None:
+        # The analysis is already paid for: a Groq failure here must not lose it.
+        on_step("cross-checking the message against the video with Groq")
+        try:
+            fresh = extract_from_text(
+                candidate.listing.text,
+                speech=analysis.speech_transcript,
+                on_screen_text=analysis.on_screen_text,
+            )
+            candidate.extraction = candidate.extraction.model_copy(update={
+                "context_conflicts": fresh.context_conflicts,
+                "other_notes": fresh.other_notes,
+            })
+        except Exception as exc:
+            candidate.media.problems.append(
+                f"Video not cross-checked against the message: {exc}"
+            )
+    return assemble(candidate)
+
+
 # Extraction fields stored as-is on the property row. The rest (features,
 # unstated_fees, ambiguities, context_conflicts) feed notes and the embedding.
 PROPERTY_COLUMNS = {
-    "bedrooms", "property_type", "area", "location_raw", "rent", "caution_fee",
+    "bedrooms", "property_type", "area", "location_raw", "places", "rent", "caution_fee",
     "agency_legal_pct", "service_charge", "management_fee",
     "management_fee_is_percent", "inspection_fee", "other_fees", "other_fees_note",
     "other_fees_recurring", "stated_total_package", "eligibility_notes",
@@ -327,6 +360,7 @@ def render(candidate: Candidate) -> None:
                  f"({fields['bedrooms'] if fields['bedrooms'] is not None else '?'} bed)"),
         ("area", fields["area"] or "[red]unresolved[/]"),
         ("location", fields["location_raw"] or "-"),
+        ("places", escape(", ".join(fields["places"] or [])) or "-"),
         ("coords", f"{fields['lat']}, {fields['lng']}" if fields["lat"] else "[yellow]not geocoded[/]"),
         ("rent", _money(fields["rent"])),
         ("caution", _money(fields["caution_fee"])),
@@ -450,6 +484,7 @@ def persist(
     on_step("embedding")
     vector = embed_document(candidate.embedding_text)
 
+    fields["places"] = fields.get("places") or None
     with session_scope() as session:
         if decision == "update" and target is not None:
             row = session.get(Property, target.id)
@@ -465,7 +500,30 @@ def persist(
             session.add(row)
             session.flush()
             on_step(f"inserted {str(row.id)[:8]}")
+        # Only now, after the save: a discarded listing must not queue research.
+        added = add_places(session, row.area, row.places or [])
+        if added:
+            on_step(f"new place(s) for {row.area}, not researched yet: {', '.join(added)}")
         return str(row.id)
+
+
+def review_places(candidate: Candidate) -> Candidate:
+    """CLI: show the suggested places next to the district's list, and let the human fix them."""
+    area = candidate.extraction.area
+    if not area:
+        return candidate
+    with session_scope() as session:
+        known = known_place_names(session, area)
+    console.print(f"[bold]Places[/] suggested from the message: "
+                  f"{escape(', '.join(candidate.extraction.places)) or '(none)'}")
+    console.print(f"  [dim]already known in {area}: {escape(', '.join(known)) or '(none yet)'}[/]")
+    console.print("  [dim]Use a known spelling where one fits; anything else joins the list as "
+                  "not researched.[/]")
+    answer = console.input("[bold cyan]places, comma-separated[/] [i](Enter keeps them, - for none)[/] > ").strip()
+    if not answer:
+        return candidate
+    places = [] if answer == "-" else [p.strip() for p in answer.split(",") if p.strip()]
+    return edit_candidate(candidate, {"places": places})
 
 
 # --- entrypoint -------------------------------------------------------------
@@ -499,6 +557,7 @@ def main(argv: list[str] | None = None) -> int:
         console.print("[dim]dry run: nothing written.[/]")
         return 0
 
+    candidate = review_places(candidate)
     with session_scope() as session:
         existing = find_possible_duplicates(
             session, candidate.fields["area"], candidate.fields["rent"]

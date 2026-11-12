@@ -18,12 +18,14 @@ import pytest
 
 from havn.confidence import (
     build_confidence_notes,
+    check_area_against_location,
     compare_claims_and_footage,
     footage_concerns,
 )
 from havn.embedding import build_embedding_text
-from havn.extract import Extraction
+from havn.extract import Extraction, plain_letters
 from havn.fees import compute_total_move_in_cost, cross_check_stated_total
+from havn import ingest
 from havn.ingest import ListingError, load_listing
 from havn.media import Concern, MediaAnalysis, Room, describe_media
 from havn.vocab import AREAS, PROPERTY_TYPES
@@ -32,6 +34,21 @@ from havn.vocab import AREAS, PROPERTY_TYPES
 def extracted(**overrides) -> Extraction:
     """An Extraction with only the fields a test cares about."""
     return Extraction(**{"property_type": "self_contain", **overrides})
+
+
+class TestPlainLocation:
+    @pytest.mark.parametrize("written, plain", [
+        ("JÄĦÎ", "JAHI"),
+        ("JAHÎ 📍📍", "JAHI"),
+        ("trade more estate phase 3, lugbe", "trade more estate phase 3, lugbe"),
+        ("📍📍", None),
+        (None, None),
+    ])
+    def test_look_alikes_and_emoji_go_and_nothing_else_changes(self, written, plain):
+        assert plain_letters(written) == plain
+
+    def test_it_applies_to_every_extraction(self):
+        assert Extraction(location_raw="JÄĦÎ").location_raw == "JAHI"
 
 
 class TestTotalMoveInCost:
@@ -253,3 +270,95 @@ class TestLoadListing:
         (tmp_path / "contact.txt").write_text("+234", encoding="utf-8")
         with pytest.raises(ListingError):
             load_listing(tmp_path)
+
+
+class TestRetryMedia:
+    """Try again after a failed analysis: nothing here calls a real model."""
+
+    @staticmethod
+    def failed_candidate(tmp_path):
+        video = tmp_path / "1.mp4"
+        video.write_bytes(b"x")
+        candidate = ingest.Candidate(
+            listing=ingest.Listing(path=tmp_path, text="Selfcon 800k", videos=[video]),
+            extraction=extracted(rent=800_000),
+            media=ingest.MediaResult(problems=["Media analysis failed: 503 UNAVAILABLE"]),
+            located=ingest.GeocodeResult(lat=None, lng=None, provider=None, confidence=None, matched_name=None),
+        )
+        return ingest.assemble(candidate)
+
+    def test_a_second_failure_shows_the_new_error_and_skips_groq(self, tmp_path, monkeypatch):
+        def still_down(*_):
+            raise RuntimeError("503 again")
+
+        def no_groq(*_, **__):
+            raise AssertionError("no analysis means nothing new to cross-check")
+
+        monkeypatch.setattr(ingest, "analyze_media", still_down)
+        monkeypatch.setattr(ingest, "extract_from_text", no_groq)
+        candidate = ingest.retry_media(self.failed_candidate(tmp_path), on_step=lambda _: None)
+        assert candidate.media.analysis is None
+        assert candidate.media.problems == ["Media analysis failed: 503 again"]
+
+    def test_success_keeps_hand_edits_and_takes_only_what_the_video_may_reach(self, tmp_path, monkeypatch):
+        candidate = self.failed_candidate(tmp_path)
+        candidate = ingest.edit_candidate(candidate, {"rent": 750_000})
+
+        monkeypatch.setattr(ingest, "analyze_media",
+                            lambda *_: MediaAnalysis(summary="A room.", speech_transcript="close to schools"))
+        monkeypatch.setattr(ingest, "extract_from_text", lambda *_, **__: extracted(
+            rent=999_999, other_notes=["Agent says it is close to schools"],
+            context_conflicts=["Video says 900k"],
+        ))
+        candidate = ingest.retry_media(candidate, on_step=lambda _: None)
+
+        assert candidate.media.problems == []
+        assert candidate.fields["rent"] == 750_000
+        assert any("rent" in edit for edit in candidate.hand_edits)
+        assert candidate.fields["other_notes"] == ["Agent says it is close to schools"]
+        assert candidate.extraction.context_conflicts == ["Video says 900k"]
+        assert candidate.fields["video_transcript"] == "close to schools"
+
+    def test_groq_failing_after_success_keeps_the_analysis(self, tmp_path, monkeypatch):
+        def groq_down(*_, **__):
+            raise RuntimeError("groq down")
+
+        monkeypatch.setattr(ingest, "analyze_media",
+                            lambda *_: MediaAnalysis(summary="A room.", speech_transcript="hello"))
+        monkeypatch.setattr(ingest, "extract_from_text", groq_down)
+        candidate = ingest.retry_media(self.failed_candidate(tmp_path), on_step=lambda _: None)
+        assert candidate.media.analysis is not None
+        assert "not cross-checked" in candidate.media.problems[0]
+
+
+class TestAreaAgainstLocation:
+    """Real failures: the model read the place correctly and still chose another district."""
+
+    @pytest.mark.parametrize("area, location", [
+        ("Gwarinpa", "Estate at Galadimawa FCT Abuja"),
+        ("Wuse", "Piwoyi back of ShopRite Airport Road"),
+        ("Kubwa", "KABUSA GARDENS ESTATE"),
+        (None, "inside a mini estate life camp junction"),
+    ])
+    def test_a_named_district_the_area_misses_is_flagged(self, area, location):
+        notes = check_area_against_location(extracted(area=area, location_raw=location))
+        assert len(notes) == 1 and location in notes[0]
+
+    @pytest.mark.parametrize("area, location", [
+        ("Galadimawa", "Estate at Galadimawa FCT Abuja"),
+        ("Life Camp", "inside a mini estate LIFE CAMP junction"),
+        ("Gwarinpa", "Gwarinpa Extension by Mabglobal Estate"),
+        ("Mpape", "Maitama Extension (Mpape)"),      # names two; either is a fair reading
+        ("Lugbe", "trade more estate phase 3"),      # names none: inference is the model's job
+        (None, None),
+    ])
+    def test_agreement_or_no_named_district_stays_quiet(self, area, location):
+        assert check_area_against_location(extracted(area=area, location_raw=location)) == []
+
+    def test_it_reaches_the_reviewer_in_source_conflicts(self):
+        notes = build_confidence_notes(
+            extraction=extracted(area="Gwarinpa", location_raw="Estate at Galadimawa"),
+            context_conflicts=[], media=None, fee_exclusions=[],
+            total_cross_check=None, geocode_note=None, extraction_ambiguities=[],
+        )
+        assert "Galadimawa" in notes["source_conflicts"][0]

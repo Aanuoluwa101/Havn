@@ -12,6 +12,7 @@ once, behind the Process button, and the result lives in session_state.
 from __future__ import annotations
 
 import re
+import shutil
 import sys
 import uuid
 from pathlib import Path
@@ -35,9 +36,11 @@ from havn.ingest import (
     find_possible_duplicates,
     load_listing,
     persist,
+    retry_media,
 )
 from havn.media import PHOTO_SUFFIXES, VIDEO_MIME_TYPES, Concern
 from havn.models import Property
+from havn.places import known_place_names
 from havn.vocab import AREAS, PROPERTY_TYPES
 
 LISTINGS_DIR = PROJECT_ROOT / "listings"
@@ -49,10 +52,11 @@ state.setdefault("candidate", None)
 state.setdefault("version", 0)       # bumped per candidate, so form widgets start fresh
 state.setdefault("seek", {})         # video index -> start second
 state.setdefault("saved", None)
+state.setdefault("media_retries", 0)
 
 
 def reset() -> None:
-    state.candidate, state.seek, state.saved = None, {}, None
+    state.candidate, state.seek, state.saved, state.media_retries = None, {}, None, 0
     state.version += 1
 
 
@@ -63,18 +67,44 @@ def next_listing_name() -> str:
     return str(max(numbers, default=0) + 1)
 
 
-def create_listing_folder(name: str, message: str, contact: str, files) -> Path:
+def parse_media_paths(raw: str) -> list[Path]:
+    """One path per line. Quotes are dropped, so Windows' "Copy as path" works as is."""
+    lines = (line.strip().strip("\"'").strip() for line in raw.splitlines())
+    return [Path(line).expanduser() for line in lines if line]
+
+
+def media_path_problems(paths: list[Path]) -> list[str]:
+    allowed = {*VIDEO_MIME_TYPES, *PHOTO_SUFFIXES}
+    problems = []
+    for path in paths:
+        if not path.is_file():
+            problems.append(f"Not a file on this computer: {path}")
+        elif path.suffix.lower() not in allowed:
+            problems.append(f"Not a supported video or photo: {path}")
+    return problems
+
+
+def create_listing_folder(name: str, message: str, contact: str, files, paths: list[Path] = ()) -> Path:
     if not re.fullmatch(r"[\w-]+", name):
         raise ListingError("Use letters, digits, - or _ for the folder name.")
     folder = LISTINGS_DIR / name
     if folder.exists() and any(folder.iterdir()):
         raise ListingError(f"listings/{name} already exists and is not empty.")
+    # Checked before anything is written, so a bad path leaves no half-made folder
+    # that would then block a retry under the same name.
+    problems = media_path_problems(list(paths))
+    names = [Path(f.name).name.lower() for f in files] + [p.name.lower() for p in paths]
+    problems += [f"Two files are both named {n}." for n in sorted({n for n in names if names.count(n) > 1})]
+    if problems:
+        raise ListingError(" ".join(problems))
     folder.mkdir(parents=True, exist_ok=True)
     (folder / f"{name}.txt").write_text(message.strip() + "\n", encoding="utf-8")
     if contact.strip() and contact.strip() != DEFAULT_CONTACT_NUMBER:
         (folder / "contact.txt").write_text(contact.strip() + "\n", encoding="utf-8")
     for upload in files:
         (folder / Path(upload.name).name).write_bytes(upload.getbuffer())
+    for path in paths:
+        shutil.copy2(path, folder / path.name)  # a copy: the original stays where it is
     return folder
 
 
@@ -118,18 +148,28 @@ def input_screen() -> None:
             "Videos and photos", accept_multiple_files=True,
             type=[s.lstrip(".") for s in (*VIDEO_MIME_TYPES, *PHOTO_SUFFIXES)],
         )
-        if media:
-            preview_media([f for f in media if Path(f.name).suffix.lower() in VIDEO_MIME_TYPES],
-                          [f for f in media if Path(f.name).suffix.lower() in PHOTO_SUFFIXES])
+        raw_paths = st.text_area(
+            "Or file paths on this computer, one per line", height=100,
+            placeholder=r"D:\houses\h5.mp4",
+            help="Copied into the listing folder, the same as an upload. The originals are not moved.",
+        )
+        paths = parse_media_paths(raw_paths)
+        path_problems = media_path_problems(paths)
+        for problem in path_problems:
+            st.error(problem)
+        chosen = [*(media or []), *(p for p in paths if not media_path_problems([p]))]
+        if chosen:
+            preview_media([f for f in chosen if Path(f.name).suffix.lower() in VIDEO_MIME_TYPES],
+                          [f for f in chosen if Path(f.name).suffix.lower() in PHOTO_SUFFIXES])
         left, right = st.columns(2)
         name = left.text_input("Folder name", value=next_listing_name(),
                                help="Saved as listings/<name>/, usable by the CLI and the evals too.")
         contact = right.text_input("Agent's number", value=DEFAULT_CONTACT_NUMBER)
         skip = st.checkbox("Skip media analysis (saves one of Gemini's 20 daily requests)",
                            key="skip_new")
-        if st.button("Process", type="primary", disabled=not message.strip()):
+        if st.button("Process", type="primary", disabled=not message.strip() or bool(path_problems)):
             try:
-                folder = create_listing_folder(name, message, contact, media or [])
+                folder = create_listing_folder(name, message, contact, media or [], paths)
                 process(folder, skip)
                 st.rerun()
             except Exception as exc:
@@ -191,6 +231,16 @@ def _optional_index(options: list, value) -> int:
     return options.index(value) if value in options else 0
 
 
+def known_places(area: str | None) -> list[str]:
+    """The district's place list, read fresh: another listing may have added to it."""
+    try:
+        with session_scope() as session:
+            return known_place_names(session, area)
+    except Exception as exc:  # noqa: BLE001 - the form must still render
+        st.warning(f"Could not read {area}'s places: {exc}")
+        return []
+
+
 def edit_form(candidate: Candidate) -> None:
     e, v = candidate.extraction, state.version
     money = dict(min_value=0.0, step=10_000.0, format="%.0f", placeholder="none")
@@ -205,6 +255,15 @@ def edit_form(candidate: Candidate) -> None:
         area = c.selectbox("Area", areas, index=_optional_index(areas, e.area),
                            format_func=lambda t: "-" if t is None else t)
         location_raw = st.text_input("Location, as written", value=e.location_raw or "")
+        known = known_places(e.area)
+        places = st.multiselect(
+            "Places in the district", options=list(dict.fromkeys([*known, *e.places])), default=e.places,
+            accept_new_options=True, placeholder="none",
+            help="Pick the known spelling where one fits. A name typed in joins "
+                 f"{e.area or 'the district'}'s list as not researched, once the listing is saved.",
+        )
+        st.caption(f"Known in {e.area or 'this district'}: {', '.join(known) or 'none yet'}. "
+                   "Never used to filter a search, only to pick what is said about the area.")
 
         a, b, c = st.columns(3)
         rent = a.number_input("Rent", value=e.rent, **money)
@@ -230,7 +289,7 @@ def edit_form(candidate: Candidate) -> None:
         if st.form_submit_button("Apply changes"):
             changes = {
                 "property_type": property_type, "bedrooms": bedrooms, "area": area,
-                "location_raw": location_raw or None, "rent": rent, "caution_fee": caution_fee,
+                "location_raw": location_raw or None, "places": places, "rent": rent, "caution_fee": caution_fee,
                 "agency_legal_pct": agency_legal_pct, "service_charge": service_charge,
                 "management_fee": management_fee, "management_fee_is_percent": management_fee_is_percent,
                 "inspection_fee": inspection_fee, "other_fees": other_fees,
@@ -255,6 +314,15 @@ def media_tab(candidate: Candidate) -> None:
     media = candidate.media.analysis
     if media is None:
         st.info("No media analysis: " + ("; ".join(candidate.media.problems) or "skipped or no media."))
+        if candidate.media.problems:
+            if state.media_retries:
+                st.caption(f"Tried again {state.media_retries} time(s), still failing.")
+            if st.button("Try again", type="primary", key=f"retry-media-{state.version}"):
+                state.media_retries += 1
+                with st.status("Retrying media analysis", expanded=True) as status:
+                    state.candidate = retry_media(candidate, on_step=status.write)
+                st.rerun()
+            st.caption("Your edits are kept. Each try can use one of Gemini's 20 daily requests.")
         return
     st.write(media.summary)
     facts = {

@@ -1,0 +1,57 @@
+{
+  "status": "draft: not reviewed, not in the database",
+  "area": "Piwoyi",
+  "researched_on": "2026-11-11",
+  "curated_by": "Aanu",
+  "curated_at": null,
+  "places": [
+    {
+      "name": "Piwoyi",
+      "searched_on": "2026-11-11",
+      "searched_for": "the name alone, then flooding, demolition, roads, water, security"
+    },
+    {
+      "name": "ShopRite, Airport Road",
+      "searched_on": "2026-11-11",
+      "searched_for": "flooding and drainage, in the Lugbe research"
+    },
+    {
+      "name": "Airport Road",
+      "searched_on": "2026-11-11",
+      "searched_for": "flooding and drainage, road works, in the Lugbe research"
+    }
+  ],
+  "signals": [
+    {
+      "topic": "roads",
+      "place": "Piwoyi",
+      "finding": "Africa Housing News reported in September 2025 that residents and a private estate had patched a collapsed access road in Piwoyi, but the main market road was still unsafe with open drains; AMAC repairs worth over N642 million were delayed by a strike. No one is quoted by name.",
+      "source_type": "news_report",
+      "source_url": "https://www.africahousingnews.com/piwoyi-community-abuja-infrastructure-education-healthcare-rent",
+      "as_of": "2025-09-19"
+    },
+    {
+      "topic": "flooding",
+      "place": "Airport Road",
+      "finding": "Heavy rain on the night of 1 September 2026 flooded parts of the Lugbe-Airport Road, reportedly submerging vehicles and stranding motorists. Residents appealed for action on drainage. Casualties were not confirmed.",
+      "source_type": "news_report",
+      "source_url": "https://saharareporters.com/2026/09/02/abuja-residents-trapped-vehicles-submerged-flood-takes-over-lugbe-airport-road",
+      "as_of": "2026-09-02"
+    }
+  ],
+  "for_the_reviewer": {
+    "found_nothing_on": [
+      "Flooding, demolition or security in Piwoyi itself.",
+      "ShopRite, Airport Road: nothing beyond the Airport Road flood (same as in the Lugbe research)."
+    ],
+    "not_searched": "Water and mobile network were not searched place by place: I found nothing district-specific on either in the general searches. The only water reporting was FCT-wide (residents across Abuja relying on boreholes and vendors in 2026), which is not about this district, so it is not a finding.",
+    "people_rather_than_news": "Nairaland returns 403 to my page reader and Reddit is blocked to my search tool, as with Lugbe, so every finding is from news. If you paste threads about this district I can add them as forum_post findings.",
+    "left_out_on_purpose": [
+      "A 2015 Daily Trust report that Piwoyi had no piped water: eleven years old.",
+      "The same September 2025 article said Piwoyi's health centre lacks power: that is a clinic, not homes."
+    ],
+    "questions": [
+      "'ShopRite, Airport Road' and 'Airport Road' are on both the Piwoyi and the Lugbe lists, so the Airport Road flood is stored in both drafts, as the design intends. Keep both, or move listing h2 to Lugbe?"
+    ]
+  }
+}

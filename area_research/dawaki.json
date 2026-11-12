@@ -1,0 +1,49 @@
+{
+  "status": "draft: not reviewed, not in the database",
+  "area": "Dawaki",
+  "researched_on": "2026-11-11",
+  "curated_by": "Aanu",
+  "curated_at": null,
+  "places": [
+    {
+      "name": "Dawaki",
+      "searched_on": "2026-11-11",
+      "searched_for": "flooding, demolition, roads, security, power"
+    },
+    {
+      "name": "News Engineering",
+      "searched_on": "2026-11-11",
+      "searched_for": "the name alone"
+    },
+    {
+      "name": "Dawaki Extension",
+      "searched_on": null,
+      "searched_for": "not searched yet"
+    }
+  ],
+  "signals": [
+    {
+      "topic": "security",
+      "place": "Dawaki",
+      "finding": "Peoples Gazette reported in May 2024 that gunmen dressed as soldiers raided Dawaki ('along the Abuja-Kubwa Expressway, opposite Gwarimpa Estate') on a Sunday evening and abducted about 20 residents, 17 of them from three houses and a street at Fulani Junction. Five escaped on the way.",
+      "source_type": "news_report_of_residents",
+      "source_url": "https://gazettengr.com/bandits-in-military-uniform-abduct-20-abuja-residents/",
+      "as_of": "2024-05-21"
+    }
+  ],
+  "for_the_reviewer": {
+    "found_nothing_on": [
+      "News Engineering: only the electrical company of that name, no neighbourhood news.",
+      "Flooding, demolition, roads or power in Dawaki."
+    ],
+    "not_searched": "Water and mobile network were not searched place by place: I found nothing district-specific on either in the general searches. The only water reporting was FCT-wide (residents across Abuja relying on boreholes and vendors in 2026), which is not about this district, so it is not a finding.",
+    "people_rather_than_news": "Nairaland returns 403 to my page reader and Reddit is blocked to my search tool, as with Lugbe, so every finding is from news. If you paste threads about this district I can add them as forum_post findings.",
+    "left_out_on_purpose": [
+      "NAN, September 2026: the FCTA approved a N5.7bn 33kV power line 'from Dawaki to Tukulo and adjoining communities in Bwari', eight months to complete. Possibly good news for this Dawaki, but the article does not say which Dawaki, and the FCT has more than one. https://nannews.ng/fcta-approves-n5-7bn-power-line-contract-for-dawaki-tukulo-communities/"
+    ],
+    "questions": [
+      "Is the Dawaki-Tukulo power line about this Dawaki? If you know it is, it becomes a power finding.",
+      "Dawaki Extension was not searched separately."
+    ]
+  }
+}

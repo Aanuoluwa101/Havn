@@ -1,0 +1,66 @@
+{
+  "status": "draft: not reviewed, not in the database",
+  "area": "Idu",
+  "researched_on": "2026-11-11",
+  "curated_by": "Aanu",
+  "curated_at": null,
+  "places": [
+    {
+      "name": "Idu",
+      "searched_on": "2026-11-11",
+      "searched_for": "power, roads, security, flooding"
+    },
+    {
+      "name": "Nizamiye Hospital",
+      "searched_on": "2026-11-11",
+      "searched_for": "the name with Guzape and with Idu"
+    }
+  ],
+  "signals": [
+    {
+      "topic": "power",
+      "place": "Idu",
+      "finding": "The Abuja Chamber of Commerce said in December 2024 that unreliable electricity had forced many businesses in the Idu industrial hub to close. This is about the industrial area, not housing.",
+      "source_type": "news_report_of_official_statement",
+      "source_url": "https://www.premiumtimesng.com/news/more-news/762096-how-poor-electricity-supply-crippled-businesses-at-abujas-industrial-hub-acci.html",
+      "as_of": "2024-12-17"
+    },
+    {
+      "topic": "roads",
+      "place": "Idu",
+      "finding": "The Abuja Chamber of Commerce called the roads leading to and within the Idu industrial layout 'deplorable' in December 2024.",
+      "source_type": "news_report_of_official_statement",
+      "source_url": "https://www.premiumtimesng.com/news/more-news/762096-how-poor-electricity-supply-crippled-businesses-at-abujas-industrial-hub-acci.html",
+      "as_of": "2024-12-17"
+    },
+    {
+      "topic": "security",
+      "place": "Idu",
+      "finding": "The Abuja Chamber of Commerce named inadequate security as one reason businesses in the Idu industrial hub had closed, in December 2024. It cited no incidents.",
+      "source_type": "news_report_of_official_statement",
+      "source_url": "https://www.premiumtimesng.com/news/more-news/762096-how-poor-electricity-supply-crippled-businesses-at-abujas-industrial-hub-acci.html",
+      "as_of": "2024-12-17"
+    },
+    {
+      "topic": "power",
+      "place": "Idu",
+      "finding": "In September 2026 the federal government broke ground on a 50 MW power project for manufacturers in the Idu Industrial Estate: 10 MW first, generated at Zuba, the rest later. It is for factories, and ThisDay gave no date for the first phase.",
+      "source_type": "news_report_of_official_statement",
+      "source_url": "https://www.thisdaylive.com/2026/09/18/fg-moves-to-boost-power-supply-to-abuja-industrial-cluster/",
+      "as_of": "2026-09-18"
+    }
+  ],
+  "for_the_reviewer": {
+    "found_nothing_on": [
+      "Anything about where people live in Idu: every finding is about the industrial area.",
+      "Flooding in Idu."
+    ],
+    "not_searched": "Water and mobile network were not searched place by place: I found nothing district-specific on either in the general searches. The only water reporting was FCT-wide (residents across Abuja relying on boreholes and vendors in 2026), which is not about this district, so it is not a finding.",
+    "people_rather_than_news": "Nairaland returns 403 to my page reader and Reddit is blocked to my search tool, as with Lugbe, so every finding is from news. If you paste threads about this district I can add them as forum_post findings.",
+    "left_out_on_purpose": [],
+    "questions": [
+      "All four findings are about the industrial estate. Are they worth telling a renter, or misleading for a home in Idu's residential parts?",
+      "Nizamiye Hospital: see the Guzape question."
+    ]
+  }
+}

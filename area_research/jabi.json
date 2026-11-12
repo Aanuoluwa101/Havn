@@ -1,0 +1,58 @@
+{
+  "status": "draft: not reviewed, not in the database",
+  "area": "Jabi",
+  "researched_on": "2026-11-11",
+  "curated_by": "Aanu",
+  "curated_at": null,
+  "places": [
+    {
+      "name": "Jabi",
+      "searched_on": "2026-11-11",
+      "searched_for": "flooding, demolition, power, security"
+    },
+    {
+      "name": "Daki Biyu",
+      "searched_on": "2026-11-11",
+      "searched_for": "demolition, security, flooding"
+    }
+  ],
+  "signals": [
+    {
+      "topic": "demolition",
+      "place": "Daki Biyu",
+      "finding": "In September 2026 the FCTA gave residents of marked houses along a road corridor in Daki Biyu 72 hours to leave, then demolished them. Residents told Blueprint thousands of families were displaced and that unmarked sections were hit too. The FCTA cited waterways, the master plan and security, and said a relocation site nearby had been identified.",
+      "source_type": "news_report_of_residents",
+      "source_url": "https://blueprint.ng/?p=841931",
+      "as_of": "2026-09-04"
+    },
+    {
+      "topic": "demolition",
+      "place": "Daki Biyu",
+      "finding": "In September 2020 houses and shops in Dakibiu were marked and demolished; Africa Housing News said the authorities treat it as an illegal settlement, and residents said they got no prompt notice.",
+      "source_type": "news_report_of_residents",
+      "source_url": "https://www.africahousingnews.com/pandemonium-as-fcta-begins-demolition-in-abuja-community",
+      "as_of": "2020-09-16"
+    },
+    {
+      "topic": "power",
+      "place": "Jabi",
+      "finding": "ICIR reported in May 2025 that residents of Jabi District, parts of Life Camp, Kado and areas along Kaduna Road complained of a prolonged power outage, one saying they barely got five hours of power a day. AEDC blamed a technical fault on the feeders serving the area. The residents' accounts came from posts on X and were not independently verified.",
+      "source_type": "news_report_of_residents",
+      "source_url": "https://www.icirnigeria.org/abuja-residents-decry-prolonged-power-outage/",
+      "as_of": "2025-05-10"
+    }
+  ],
+  "for_the_reviewer": {
+    "found_nothing_on": [
+      "Flooding in Jabi specifically (one search summary said so, but I could not find the report).",
+      "Security incidents in Jabi or Daki Biyu after 2020."
+    ],
+    "not_searched": "Water and mobile network were not searched place by place: I found nothing district-specific on either in the general searches. The only water reporting was FCT-wide (residents across Abuja relying on boreholes and vendors in 2026), which is not about this district, so it is not a finding.",
+    "people_rather_than_news": "Nairaland returns 403 to my page reader and Reddit is blocked to my search tool, as with Lugbe, so every finding is from news. If you paste threads about this district I can add them as forum_post findings.",
+    "left_out_on_purpose": [],
+    "questions": [
+      "Dakibiyu is its own district on our list, and listing h38 is stored under Jabi. If h38 moves to Dakibiyu, the Daki Biyu findings belong in a Dakibiyu draft instead.",
+      "Keep the 2020 Dakibiu demolition? It shows a pattern, but it is six years old."
+    ]
+  }
+}

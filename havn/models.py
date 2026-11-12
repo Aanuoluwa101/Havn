@@ -56,6 +56,10 @@ class Property(Base):
     property_type = Column(String)          # controlled vocabulary, see havn/vocab.py
     area = Column(String)                   # canonical district, e.g. "Lugbe"
     location_raw = Column(Text)
+    # Named places within the district ("Trademore Estate", "Von Road"), spelled
+    # as in the district's list in area_profiles.places, chosen by the human at
+    # review. Used to pick area findings for this home; never a search filter.
+    places = Column(ARRAY(Text))
     lat = Column(Numeric)
     lng = Column(Numeric)
 
@@ -114,19 +118,25 @@ class Property(Base):
 
 
 class AreaProfile(Base):
-    """Curated per-district advisory profile.
+    """What is known about one district, street-level findings included.
 
-    Populated by a periodic batch job with a human curation step, never by a
-    live web search at chat time. Each signal carries its own source type and
-    as-of date so the agent can hedge honestly ("some residents mentioned X,
-    as of <date>") instead of asserting settled fact.
+    `places` is the district's list of named places, the district itself
+    included, each with the date it was last researched (null: never). Ingestion
+    adds new places to it unresearched; research is a separate, human-approved
+    step (see havn/places.py). Each signal names exactly one of those places, so
+    one estate's flooding is not told as the whole district's, and carries its
+    source and as-of date so the agent hedges instead of asserting.
+
+    A row can exist before any research: ingestion creates it to hold the place
+    list. Its signals and `searched_on` dates count only once `curated_at` is set.
     """
 
     __tablename__ = "area_profiles"
 
     area = Column(String, primary_key=True)
     summary = Column(Text)
-    signals = Column(JSONB)          # [{"topic", "finding", "source_type", "as_of"}]
+    places = Column(JSONB)           # [{"name", "searched_on"}]
+    signals = Column(JSONB)          # [{"topic", "place", "finding", "source_type", "source_url", "as_of"}]
     curated_by = Column(String)
     curated_at = Column(DateTime)
     updated_at = Column(DateTime, default=datetime.datetime.utcnow)

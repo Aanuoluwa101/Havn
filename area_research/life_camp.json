@@ -1,0 +1,49 @@
+{
+  "status": "draft: not reviewed, not in the database",
+  "area": "Life Camp",
+  "researched_on": "2026-11-11",
+  "curated_by": "Aanu",
+  "curated_at": null,
+  "places": [
+    {
+      "name": "Life Camp",
+      "searched_on": "2026-11-11",
+      "searched_for": "flooding, roads, power, security, water"
+    },
+    {
+      "name": "Life Camp Junction",
+      "searched_on": "2026-11-11",
+      "searched_for": "roads"
+    }
+  ],
+  "signals": [
+    {
+      "topic": "power",
+      "place": "Life Camp",
+      "finding": "ICIR reported in May 2025 that residents of Jabi District, parts of Life Camp, Kado and areas along Kaduna Road complained of a prolonged power outage, one saying they barely got five hours of power a day. AEDC blamed a technical fault on the feeders serving the area. The residents' accounts came from posts on X and were not independently verified.",
+      "source_type": "news_report_of_residents",
+      "source_url": "https://www.icirnigeria.org/abuja-residents-decry-prolonged-power-outage/",
+      "as_of": "2025-05-10"
+    },
+    {
+      "topic": "roads",
+      "place": "Life Camp Junction",
+      "finding": "The rehabilitated Old Keffi Road was opened on 2 July 2026. It starts at Life Camp Junction (Kado Fish Market, on Arterial Road N5) and runs through Karmo, Gwagwa and Jiwa to the Outer Northern Expressway.",
+      "source_type": "news_report_of_official_statement",
+      "source_url": "https://gazettengr.com/my-govt-building-fct-for-inclusion-safety-growth-tinubu/",
+      "as_of": "2026-07-02"
+    }
+  ],
+  "for_the_reviewer": {
+    "found_nothing_on": [
+      "Flooding in Life Camp.",
+      "Security after 2020 (a 2020 Daily Trust report on kidnappings near the estates off Abubakar Koko Avenue was left out as old; 2026 items were petty-crime court cases)."
+    ],
+    "not_searched": "Water and mobile network were not searched place by place: I found nothing district-specific on either in the general searches. The only water reporting was FCT-wide (residents across Abuja relying on boreholes and vendors in 2026), which is not about this district, so it is not a finding.",
+    "people_rather_than_news": "Nairaland returns 403 to my page reader and Reddit is blocked to my search tool, as with Lugbe, so every finding is from news. If you paste threads about this district I can add them as forum_post findings.",
+    "left_out_on_purpose": [],
+    "questions": [
+      "The FCDA calls Life Camp Junction part of Gwarinpa District, but our listing has it under Life Camp. Fine for a renter either way; say if it should move."
+    ]
+  }
+}

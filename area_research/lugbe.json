@@ -1,0 +1,201 @@
+{
+  "status": "draft: not reviewed, not in the database",
+  "area": "Lugbe",
+  "researched_on": "2026-11-11",
+  "curated_by": "Aanu",
+  "curated_at": null,
+  "places": [
+    {"name": "Lugbe", "searched_on": "2026-11-11", "searched_for": "every topic, searching for good news as well as problems, plus Nairaland"},
+    {"name": "Trademore Estate", "searched_on": "2026-11-11", "searched_for": "flooding, 2025 and 2026 included; demolition came up"},
+    {"name": "Von Road", "searched_on": "2026-11-11", "searched_for": "the name alone, then roads, lighting and security"},
+    {"name": "Airport Road", "searched_on": "2026-11-11", "searched_for": "flooding and drainage, road works"},
+    {"name": "Aleita", "searched_on": "2026-11-11", "searched_for": "the name alone"},
+    {"name": "Chika", "searched_on": "2026-11-11", "searched_for": "the name alone"},
+    {"name": "Side View Estate", "searched_on": "2026-11-11", "searched_for": "the name alone"},
+    {"name": "Seman Estate", "searched_on": "2026-11-11", "searched_for": "the name alone"},
+    {"name": "ShopRite, Airport Road", "searched_on": "2026-11-11", "searched_for": "flooding and drainage"},
+    {"name": "FHA Lugbe", "searched_on": null, "searched_for": "not searched itself: its findings turned up in Lugbe-wide searches"},
+    {"name": "Giri-Lugbe Road", "searched_on": null, "searched_for": "not searched itself: its finding turned up in a Lugbe-wide search"}
+  ],
+  "signals": [
+    {
+      "topic": "flooding",
+      "place": "Trademore Estate",
+      "finding": "The estate flooded again in June 2024: a downpour reportedly submerged about 116 houses, including a police station. SaharaReporters reported two deaths but could not verify them, and the FCT emergency department disputed reports of deaths. The article says the estate owner widened drains and removed buildings on flood plains in 2022.",
+      "source_type": "news_report",
+      "source_url": "https://saharareporters.com/2024/06/24/popular-trademore-estate-abuja-hit-severe-flooding-homes-submerged-residents-stranded",
+      "as_of": "2024-06-24"
+    },
+    {
+      "topic": "flooding",
+      "place": "Trademore Estate",
+      "finding": "The FCT permanent secretary declared the estate a disaster area in June 2023, after a downpour was reported to have submerged more than 116 houses. He pointed to building in flood-prone areas and on low ground, with some roofs below road level.",
+      "source_type": "news_report_of_official_statement",
+      "source_url": "https://gazettengr.com/flooding-fcta-declares-trademore-estate-disaster-area/",
+      "as_of": "2023-06-27"
+    },
+    {
+      "topic": "demolition",
+      "place": "Trademore Estate",
+      "finding": "The FCT authorities planned to demolish parts of the estate, describing it as a natural flood channel. According to a June 2024 report, a court in 2023 stopped the government from demolishing it.",
+      "source_type": "news_report",
+      "source_url": "https://saharareporters.com/2024/06/24/popular-trademore-estate-abuja-hit-severe-flooding-homes-submerged-residents-stranded",
+      "as_of": "2024-06-24"
+    },
+    {
+      "topic": "flooding",
+      "place": "Airport Road",
+      "finding": "Heavy rain on the night of 1 September 2026 flooded parts of the Lugbe-Airport Road, reportedly submerging vehicles and stranding motorists. Residents appealed for action on drainage. Casualties were not confirmed.",
+      "source_type": "news_report",
+      "source_url": "https://saharareporters.com/2026/09/02/abuja-residents-trapped-vehicles-submerged-flood-takes-over-lugbe-airport-road",
+      "as_of": "2026-09-02"
+    },
+    {
+      "topic": "flooding",
+      "place": "Lugbe",
+      "finding": "A 2023 ICIR review of four years of media reports listed Lugbe among 20 Abuja communities with at least one reported flood. It gives no detail on which parts of Lugbe.",
+      "source_type": "news_analysis",
+      "source_url": "https://www.icirnigeria.org/flood-series-mapping-out-areas-in-abuja-prone-to-flooding/",
+      "as_of": "2023-07-22"
+    },
+    {
+      "topic": "power",
+      "place": "Lugbe",
+      "finding": "AEDC's managing director said in May 2026 that Lugbe and the Airport Road areas have deeper infrastructure problems, and that without planned transmission work it will be 'difficult to guarantee reliable power'. He hoped for significant improvement by the first quarter of 2027.",
+      "source_type": "news_report_of_official_statement",
+      "source_url": "https://www.icirnigeria.org/aedc-fails-to-restore-power-to-abuja-communities-after-2-day-outage-plea/",
+      "as_of": "2026-05-12"
+    },
+    {
+      "topic": "power",
+      "place": "Lugbe",
+      "finding": "A planned two-day AEDC outage on 9 and 10 May 2026 in Lugbe and the Airport Road areas overran: residents said power was still not back by the morning of 12 May.",
+      "source_type": "news_report_of_residents",
+      "source_url": "https://www.icirnigeria.org/aedc-fails-to-restore-power-to-abuja-communities-after-2-day-outage-plea/",
+      "as_of": "2026-05-12"
+    },
+    {
+      "topic": "water",
+      "place": "Lugbe",
+      "finding": "Daily Trust reported in May 2026 that taps in Lugbe had been dry for months, leaving households to rely on costly water vendors and unreliable boreholes. The FCT Water Board declined to comment.",
+      "source_type": "news_report_of_residents",
+      "source_url": "https://dailytrust.com/fct-communities-decry-water-scarcity-call-for-intervention/",
+      "as_of": "2026-05-06"
+    },
+    {
+      "topic": "water",
+      "place": "Lugbe",
+      "finding": "BusinessDay reported in May 2026 that main water pipes were being laid along Airport Road to extend public supply to Lugbe, with no completion date given. Homes will stay unconnected until the remaining lines, reservoirs and connections are finished.",
+      "source_type": "news_report",
+      "source_url": "https://businessday.ng/news/article/abuja-battles-water-scarcity-despite-over-n155bn-spent-on-projects/",
+      "as_of": "2026-05-11"
+    },
+    {
+      "topic": "roads",
+      "place": "Lugbe",
+      "finding": "Residents told Daily Trust in November 2025 that Lugbe's roads had been neglected, with the Airport Road corridor, FHA Junction and Aco Estate Road jammed at peak hours. One resident said a short trip that cost about N200 now costs N500. An FHA site manager said roads are maintained yearly but that rapid growth and unapproved building changes affecting drainage make repairs hard to sustain.",
+      "source_type": "news_report_of_residents",
+      "source_url": "https://dailytrust.com/lugbe-fct-community-roads-in-disrepair/",
+      "as_of": "2025-11-22"
+    },
+    {
+      "topic": "roads",
+      "place": "FHA Lugbe",
+      "finding": "In a February 2026 open letter, a residents' campaign said key access roads have failed, with dangerous potholes and broken drainage, making trips longer and delaying emergency responses. It named 1st Avenue Road, Mr Biggs Road, King of Kings Crescent and Sector F Road, among others.",
+      "source_type": "residents_campaign",
+      "source_url": "https://nannews.ng/lugbe-residents-appeal-to-tinubu-to-fix-deteriorating-roads/",
+      "as_of": "2026-02-25"
+    },
+    {
+      "topic": "roads",
+      "place": "Chika",
+      "finding": "A December 2022 article said roads in Chika were so bad that a car took close to ten minutes to cover the 1 km between the junction and the market. This is nearly four years old.",
+      "source_type": "news_feature",
+      "source_url": "https://www.africahousingnews.com/housing-situation-in-lugbe-area-of-abuja",
+      "as_of": "2022-12-03"
+    },
+    {
+      "topic": "roads",
+      "place": "Aleita",
+      "finding": "A December 2022 article listed Aleita among Lugbe communities 'barely accessible for commercial vehicles' because of poor roads. This is nearly four years old.",
+      "source_type": "news_feature",
+      "source_url": "https://www.africahousingnews.com/housing-situation-in-lugbe-area-of-abuja",
+      "as_of": "2022-12-03"
+    },
+    {
+      "topic": "security",
+      "place": "Lugbe",
+      "finding": "In March 2026, FCT police opened a new outpost at the Abuja Chamber of Commerce shopping complex in Lugbe and another at the National Judicial Institute on Airport Road, and laid the foundation for a third at T-Pumpy Estate. The police said the aim was more visible policing and faster response.",
+      "source_type": "police_statement",
+      "source_url": "https://www.eaglesfm.com/police-establish-outpost-at-t-pumpy-estate-in-lugbe-to-strengthen-security/",
+      "as_of": "2026-03-13"
+    },
+    {
+      "topic": "security",
+      "place": "Giri-Lugbe Road",
+      "finding": "Police reported arresting two suspected 'one chance' robbers in June 2026, after a woman said she was robbed and abandoned. This is a single reported incident, not a measure of how common such crime is.",
+      "source_type": "police_statement",
+      "source_url": "https://dailytrust.com/2-one-chance-suspects-nabbed-after-robbing-woman-in-abuja/",
+      "as_of": "2026-06-11"
+    },
+    {
+      "topic": "demolition",
+      "place": "Seman Estate",
+      "finding": "In December 2021, FCT enforcement officials demolished unfinished duplexes in the estate, saying developers had built without approval or beyond their plot boundaries. This is nearly five years old and concerned unfinished buildings, not occupied homes.",
+      "source_type": "news_report_of_official_statement",
+      "source_url": "https://www.africahousingnews.com/buildings-worth-several-millions-of-naira-in-two-estates-demolished-in-abuja",
+      "as_of": "2021-12-03"
+    }
+  ],
+  "for_the_reviewer": {
+    "what_changed_since_the_5_november_draft": [
+      "Each finding now names one place from `places` instead of a free-text scope. The two power findings that covered 'Lugbe and Airport Road' are filed under Lugbe, and the text names Airport Road.",
+      "New: Trademore's June 2024 repeat flood and the halted demolition, Lugbe water (dry taps, and the pipeline being laid), November 2025 roads, police outposts (good news), and old findings for Chika, Aleita and Seman Estate.",
+      "Two topics added: water, and demolition (a real risk to a tenant, and it came up for two places)."
+    ],
+    "found_nothing_on": [
+      "Von Road, on any topic searched. Side View Estate is on it, according to a property listing: Von is Voice of Nigeria road.",
+      "Side View Estate: only a sale listing.",
+      "ShopRite, Airport Road: nothing specific beyond the Airport Road flood.",
+      "Mobile network anywhere in Lugbe.",
+      "Trademore flooding in 2025 or 2026. That may mean drainage work helped, or just that nothing was reported."
+    ],
+    "why_it_is_still_mostly_bad_news": "This time I searched for good news too: improved power bands, finished roads, new police posts, water supply. I found police outposts and a water pipeline under construction. I found nothing showing Lugbe was moved to a better AEDC band, and the big 2026 road opening was Airport-Kuje, not a Lugbe road. The balance now reflects what was reported, rather than only what I searched for, but news still covers problems more than things that work.",
+    "people_rather_than_news": "Nairaland blocks my page reader (403), and my search tool cannot search Reddit at all. A Nairaland search turned up opinions on Lugbe power in both directions ('Lugbe no dey get light' and 'Lugbe has light and is closer to town') in a 'Relocating to Abuja' thread, but I could not open it to check dates or context, so none of it is a finding. If you open these threads in your browser and paste the Lugbe posts, I can add them as forum_post findings, presented as one person's account with its date:",
+    "threads_to_paste": [
+      "https://www.nairaland.com/8292198/relocating-abuja-me-decide (pages 3 to 6 mention Lugbe)"
+    ],
+    "seen_but_could_not_open": [
+      {"what": "Guardian, September 2026: 'Flood paralyses Abuja again as Airport Road, Lugbe grind to halt', which links it to drainage spending in the FCT budget.", "url": "https://guardian.ng/?p=2909942"},
+      {"what": "Leadership: the FCTA began clearing drains on Airport Road after a flash flood. The date is unclear. This would be good news if it is recent.", "url": "https://leadership.ng/?p=691153"},
+      {"what": "Leadership editorial listing Trademore floods in 2014, 2015, 2019, 2023 and 2024.", "url": "https://leadership.ng/end-flood-disasters-at-trademore-estate"},
+      {"what": "The Trademore residents' chairman disputing that homes are in flood-prone areas.", "url": "https://dailytrust.com/?p=1491876"},
+      {"what": "Faulty transformer leaving Lugbe communities without power.", "url": "https://thecable.ng/lugbe-games-village-suncity-fct-communities-in-darkness-over-faulty-transformer"}
+    ],
+    "left_out_on_purpose": [
+      "AEDC's three-day outage of 23 to 25 October 2026: a one-off that has already ended.",
+      "A 2016 Sabon Lugbe blackout and a 2017 power protest: too old.",
+      "Zikoko's 'everyone you lost contact with lives in Lugbe' (2022): satire.",
+      "Property sites and land listings: written to sell, except where a listing only tells us where an estate is.",
+      "2022 rent figures: four years old, and our own listings say more."
+    ],
+    "proposed_places_for_existing_listings": {
+      "listings/3": ["Trademore Estate"],
+      "listings/4": ["Von Road"],
+      "listings/5": ["Von Road"],
+      "listings/h3": ["ShopRite, Airport Road"],
+      "listings/h4": ["ShopRite, Airport Road"],
+      "listings/h5": ["ShopRite, Airport Road", "Airport Road"],
+      "listings/h9": ["Aleita", "ShopRite, Airport Road"],
+      "listings/h20": ["Chika", "ShopRite, Airport Road"],
+      "listings/h31": ["Side View Estate"],
+      "listings/h34": ["Seman Estate", "Airport Road"]
+    },
+    "questions_for_you": [
+      "Is 'demolition' a topic you want? It matters to a tenant, but it is about planning disputes rather than living conditions.",
+      "Should 2021 and 2022 findings (Chika, Aleita, Seman) be shown at all, or only kept for you until they are refreshed?",
+      "Should Side View Estate's listing (h31) also get Von Road, given the property listing places it there?",
+      "Does this match what you know of Lugbe?"
+    ]
+  }
+}

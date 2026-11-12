@@ -1,0 +1,59 @@
+{
+  "status": "draft: not reviewed, not in the database",
+  "area": "Guzape",
+  "researched_on": "2026-11-11",
+  "curated_by": "Aanu",
+  "curated_at": null,
+  "places": [
+    {
+      "name": "Guzape",
+      "searched_on": "2026-11-11",
+      "searched_for": "flooding, roads, security, power, water"
+    },
+    {
+      "name": "Nizamiye Hospital",
+      "searched_on": "2026-11-11",
+      "searched_for": "the name with Guzape and with Idu"
+    }
+  ],
+  "signals": [
+    {
+      "topic": "flooding",
+      "place": "Guzape",
+      "finding": "Vanguard reported that the August 2026 downpour hit Guzape worst among the districts it covered: the road linking part of Guzape to the expressway was cut off, construction sites were under water, and one compound took water 'from three places'. The report blamed hills being cut and built on.",
+      "source_type": "news_report_of_residents",
+      "source_url": "https://allafrica.com/stories/202608240811.html",
+      "as_of": "2026-08-23"
+    },
+    {
+      "topic": "flooding",
+      "place": "Guzape",
+      "finding": "A Daily Trust opinion column in August 2026 said Guzape and Maitama saw landslides in that month's floods, and that over 70 hectares of green land in Guzape, high-tension corridors included, had been lost to unapproved housing. This is a columnist's view, not a news report.",
+      "source_type": "opinion_column",
+      "source_url": "https://dailytrust.com/?p=1946184",
+      "as_of": "2026-08-29"
+    },
+    {
+      "topic": "roads",
+      "place": "Guzape",
+      "finding": "The Federal Housing Authority opened 1.2 km of new roads in its Apo-Guzape Estate in August 2025 (First Avenue, 13th Crescent and E Close). Its managing director said the old, broken roads had let criminals use isolated spots as hideouts.",
+      "source_type": "news_report_of_official_statement",
+      "source_url": "https://www.legit.ng/nigeria/1671354-fha-commissions-12km-roads-abujas-apo-guzape-estate",
+      "as_of": "2025-08-27"
+    }
+  ],
+  "for_the_reviewer": {
+    "found_nothing_on": [
+      "Nizamiye Hospital as a place: nothing beyond the hospital itself.",
+      "Power, water or security incidents in Guzape."
+    ],
+    "not_searched": "Water and mobile network were not searched place by place: I found nothing district-specific on either in the general searches. The only water reporting was FCT-wide (residents across Abuja relying on boreholes and vendors in 2026), which is not about this district, so it is not a finding.",
+    "people_rather_than_news": "Nairaland returns 403 to my page reader and Reddit is blocked to my search tool, as with Lugbe, so every finding is from news. If you paste threads about this district I can add them as forum_post findings.",
+    "left_out_on_purpose": [
+      "Wike pledging compensation to Guzape and Kpaduma residents displaced by a road project: I could not confirm the date (the page shows today's date)."
+    ],
+    "questions": [
+      "Nizamiye Hospital is on both the Guzape and the Idu lists (listing h19, stored as Guzape, reads like Idu). Which district is it in? The other list's entry should go."
+    ]
+  }
+}

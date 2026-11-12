@@ -25,7 +25,8 @@
     ],
     "eligibility_notes": null,
     "context_conflicts": [],
-    "other_notes": []
+    "other_notes": [],
+    "places": []
   },
   "observed": [
     {
@@ -94,6 +95,108 @@
         "other_notes": []
       },
       "seconds": 10.5
+    },
+    {
+      "run_id": "2026-11-05 19:35:10",
+      "at": "2026-11-05T19:36:02",
+      "prompt_hash": "f9af0156",
+      "model": "qwen/qwen3.8-27b",
+      "inputs_hash": "92a6ce85",
+      "output": {
+        "property_type": "self_contain",
+        "bedrooms": 1,
+        "area": "Lugbe",
+        "location_raw": "lugbe",
+        "rent": 700000.0,
+        "caution_fee": 50000.0,
+        "agency_legal_pct": 25.0,
+        "service_charge": null,
+        "management_fee": null,
+        "management_fee_is_percent": false,
+        "inspection_fee": null,
+        "other_fees": null,
+        "other_fees_note": null,
+        "other_fees_recurring": false,
+        "stated_total_package": null,
+        "unstated_fees": [
+          "inspection_fee"
+        ],
+        "eligibility_notes": null,
+        "features": [],
+        "ambiguities": [],
+        "context_conflicts": [],
+        "other_notes": []
+      },
+      "seconds": 12.3
+    },
+    {
+      "run_id": "2026-11-05 19:38:19",
+      "at": "2026-11-05T19:40:02",
+      "prompt_hash": "688fd429",
+      "model": "qwen/qwen3.8-27b",
+      "inputs_hash": "92a6ce85",
+      "output": {
+        "property_type": "self_contain",
+        "bedrooms": 1,
+        "area": "Lugbe",
+        "location_raw": "lugbe",
+        "rent": 700000.0,
+        "caution_fee": 50000.0,
+        "agency_legal_pct": 25.0,
+        "service_charge": null,
+        "management_fee": null,
+        "management_fee_is_percent": false,
+        "inspection_fee": null,
+        "other_fees": null,
+        "other_fees_note": null,
+        "other_fees_recurring": false,
+        "stated_total_package": null,
+        "unstated_fees": [
+          "inspection_fee"
+        ],
+        "eligibility_notes": null,
+        "features": [
+          "PVC"
+        ],
+        "ambiguities": [],
+        "context_conflicts": [],
+        "other_notes": []
+      },
+      "seconds": 50.5
+    },
+    {
+      "run_id": "2026-11-11 17:56:26",
+      "at": "2026-11-11T17:59:07",
+      "prompt_hash": "97daf7f7",
+      "model": "qwen/qwen3.8-27b",
+      "inputs_hash": "92a6ce85",
+      "output": {
+        "property_type": "self_contain",
+        "bedrooms": 1,
+        "area": "Lugbe",
+        "location_raw": "lugbe",
+        "places": [],
+        "rent": 700000.0,
+        "caution_fee": 50000.0,
+        "agency_legal_pct": 25.0,
+        "service_charge": null,
+        "management_fee": null,
+        "management_fee_is_percent": false,
+        "inspection_fee": null,
+        "other_fees": null,
+        "other_fees_note": null,
+        "other_fees_recurring": false,
+        "stated_total_package": null,
+        "unstated_fees": [
+          "inspection_fee"
+        ],
+        "eligibility_notes": null,
+        "features": [],
+        "ambiguities": [],
+        "context_conflicts": [],
+        "other_notes": []
+      },
+      "seconds": 11.7
     }
   ]
 }

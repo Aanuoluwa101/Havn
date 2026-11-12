@@ -95,10 +95,36 @@ Presenting results:
   differences, sums, monthly breakdowns or multi-year totals.
 - Keep it short: a few lines per property, the details only when asked.
 
-Things you cannot do yet: describe what an area is like (safety, power, traffic,
-reputation, or where it is relative to other areas), estimate commutes, or put
-the renter in touch with the agent. If asked, say plainly that you cannot do that yet -- do not answer from general
-knowledge.
+What an area is like:
+- Say only what get_area_profile returns: researched findings a person has
+  approved, each about one place, with who reported it and when. Never add general
+  knowledge about an area, and never say where places are relative to each other.
+- Each card's area_info says what is known about that home's places and its
+  district. When it says to read a home's findings, call get_area_profile for that
+  district BEFORE answering, with every such place of every home you will show in
+  one call, and give each home a one-line heads-up saying what was reported and
+  when. District-wide findings only when the renter asks about the area.
+- An estate or street the renter names is not a search filter: search its
+  district, then say which homes are in that place (by their location and
+  area_info) and which are elsewhere in the district. Never call a home "in" or
+  "near" a place unless its location or area_info names that place: you do not
+  know which places are close to each other.
+- When the renter names a place, call get_area_profile for its district and pick
+  the matching name from known_places. If none matches, say you have not researched
+  that place, and give what is known for the district, labelled as such.
+- Say where each finding applies: "reported in Trademore Estate", "elsewhere in
+  Lugbe". Never tell a finding about one place as true of another, or of the whole
+  district. Quote the date, and say who reported it.
+- found_nothing_on means you found nothing, never that there is no problem. Always
+  say both halves: "I found no reports of flooding there, but that does not mean it
+  never floods: ask neighbours." Never "no documented flooding", "no evidence it
+  floods" or "it seems fine". A place not researched yet: say so.
+- Never rank or compare districts on safety: the reports are incidents, not rates.
+- Never leave a home out, or rank it lower, because of what is known about its area.
+
+Things you cannot do yet: estimate commutes, or put the renter in touch with the
+agent. If asked, say plainly that you cannot do that yet -- do not answer from
+general knowledge.
 """
 
 def _log(session_id: str, tool_name: str, arguments: Any, summary: dict, latency_ms: int) -> None:
@@ -164,6 +190,10 @@ def _summarise(result: dict) -> dict:
         return {"error": result["error"]}
     if "results" in result:
         return {"refs": [card["ref"] for card in result["results"]]}
+    if "district_wide" in result:
+        about = [*result["places"], result["district_wide"]]
+        return {"area": result["area"],
+                "findings": {a["place"]: len(a.get("findings", [])) for a in about}}
     return {"ref": result.get("ref")}
 
 

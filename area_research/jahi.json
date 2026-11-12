@@ -1,0 +1,50 @@
+{
+  "status": "draft: not reviewed, not in the database",
+  "area": "Jahi",
+  "researched_on": "2026-11-11",
+  "curated_by": "Aanu",
+  "curated_at": null,
+  "places": [
+    {
+      "name": "Jahi",
+      "searched_on": "2026-11-11",
+      "searched_for": "flooding, demolition, roads, security, power"
+    },
+    {
+      "name": "Banana Island",
+      "searched_on": "2026-11-11",
+      "searched_for": "the name with Jahi and Abuja"
+    }
+  ],
+  "signals": [
+    {
+      "topic": "roads",
+      "place": "Jahi",
+      "finding": "President Tinubu opened the Jahi-Gwarinpa interchange (Arterial Road N16 at Ring Road II) on 25 June 2026, which officials said ends a chronic choke point between Jahi and Gwarinpa. The FCDA said the Jahi section of the N16 road was still under construction.",
+      "source_type": "news_report_of_official_statement",
+      "source_url": "https://thesun.ng/one-interchange-at-a-time-were-rebuilding-trust-tinubu/",
+      "as_of": "2026-06-26"
+    },
+    {
+      "topic": "demolition",
+      "place": "Jahi",
+      "finding": "An FCTA official said in November 2023 that structures obstructing waterways had been removed in Lugbe, Jahi and Lokogoma. No detail on where in Jahi.",
+      "source_type": "news_report_of_official_statement",
+      "source_url": "https://gazettengr.com/fcta-demolished-11705-shanty-colonies-generated-n2-5-billion-in-10-months-official/",
+      "as_of": "2023-11-12"
+    }
+  ],
+  "for_the_reviewer": {
+    "found_nothing_on": [
+      "Banana Island: every result was Banana Island in Lagos.",
+      "Flooding or security in Jahi."
+    ],
+    "not_searched": "Water and mobile network were not searched place by place: I found nothing district-specific on either in the general searches. The only water reporting was FCT-wide (residents across Abuja relying on boreholes and vendors in 2026), which is not about this district, so it is not a finding.",
+    "people_rather_than_news": "Nairaland returns 403 to my page reader and Reddit is blocked to my search tool, as with Lugbe, so every finding is from news. If you paste threads about this district I can add them as forum_post findings.",
+    "left_out_on_purpose": [
+      "TCN's planned six-hour outage for Katampe and Jahi on 17 October 2026: one planned maintenance window says nothing about supply.",
+      "A developer praising Jahi road upgrades while launching a project: written to sell."
+    ],
+    "questions": []
+  }
+}

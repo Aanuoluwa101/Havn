@@ -51,6 +51,7 @@ AREAS: tuple[str, ...] = (
     "Kuje",
     "Lugbe",
     "Mpape",
+    "Piwoyi"
 )
 
 # The kinds of home, each with the wordings that mean it. Both the extraction
