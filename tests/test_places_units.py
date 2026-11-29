@@ -76,11 +76,10 @@ class TestAreaHint:
     def test_counts_findings_per_place_and_says_when_a_place_was_never_researched(self):
         hint = area_hint(profile(), "Lugbe", ["Trademore Estate", "Von Road", "Seman Estate"])
         assert hint == {
-            "Trademore Estate": "2 findings (demolition, flooding): read them with "
-                                "get_area_profile before presenting this home",
+            "Trademore Estate": "2 findings",
             "Von Road": "researched, nothing found",
             "Seman Estate": "not researched yet",
-            "Lugbe": "1 district-wide finding (power)",
+            "Lugbe": "1 district-wide finding",
         }
 
     def test_a_place_missing_from_the_list_is_not_researched(self):
@@ -157,7 +156,7 @@ class TestPlacesNeverFilter:
 
     def test_cards_carry_the_hint(self):
         row = SimpleNamespace(
-            id=uuid.uuid4(), property_type="flat", bedrooms=1, area="Lugbe",
+            id=uuid.uuid4(), code=1, property_type="flat", bedrooms=1, area="Lugbe",
             location_raw="trade more estate phase 3, lugbe", places=["Trademore Estate"],
             rent=1_000_000, total_move_in_cost=None, eligibility_notes=None,
             media_tags=None, confidence_notes=None,

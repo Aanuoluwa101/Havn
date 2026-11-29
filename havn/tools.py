@@ -13,20 +13,19 @@ Two rules from CLAUDE.md shape everything below:
 - Python computes, the model only quotes. Every naira figure the agent might
   repeat -- including agency/legal as an amount -- is worked out here.
 
-Properties are referred to by `ref`, the first six characters of the UUID.
-The client keeps only the text of the conversation, so the refs written into the
-agent's replies are what lets "the second one" resolve on a later turn. A
-dedicated short-code column would read better ("HV-014"), but would need a hand
-ALTER on Supabase; at seed scale six hex characters never collide.
+Properties are referred to by `ref`, "H" plus the row's `code` ("H14"): short
+enough for a renter to type, and the same in every chat. Only the text of the
+conversation is replayed, so the refs written into the agent's replies are what
+lets "the second one" resolve on a later turn.
 """
 from __future__ import annotations
 
 import re
 from decimal import Decimal
-from typing import Any, Literal, Optional
+from typing import Literal, Optional
 
 from pydantic import BaseModel, Field
-from sqlalchemy import String, cast, or_, select
+from sqlalchemy import func, or_, select
 
 if not __package__:
     # Run as a plain file (python havn/tools.py): put the project root on the path so
@@ -35,6 +34,7 @@ if not __package__:
     from pathlib import Path
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from havn.cards import fee_notes, naira, title
 from havn.db import session_scope
 from havn.embedding import embed_query
 from havn.extract import AreaLiteral, PropertyTypeLiteral
@@ -44,9 +44,8 @@ from havn.vocab import matching_types, property_type_guide
 
 TopicLiteral = Literal[TOPICS]  # type: ignore[valid-type]
 
-REF_LENGTH = 6
-# Up to 8: the first dash in a UUID comes after its eighth character.
-_REF_PATTERN = re.compile(r"^#?([0-9a-f]{6,8})$")
+# "H14", "h14", "#H14" or a bare "14": all the same home.
+_REF_PATTERN = re.compile(r"^#?h?(\d+)$")
 
 
 class ToolError(ValueError):
@@ -63,7 +62,8 @@ class SearchArgs(BaseModel):
     property_types: list[PropertyTypeLiteral] = Field(
         default_factory=list,
         description="Only when the renter names a kind of home. '2-bed' is "
-        "bedrooms, not a type; 'a house' is bungalow and duplex together. Pick "
+        "bedrooms, not a type; 'a house', 'a place' or 'anywhere to live' is any "
+        "kind of home, so leave this empty unless they say bungalow or duplex. Pick "
         "by the renter's wording, setting bedrooms where a wording implies a "
         "size:\n" + property_type_guide(),
     )
@@ -84,7 +84,7 @@ class SearchArgs(BaseModel):
         "their words: 'modern finish, lots of light, quiet'.",
     )
     like_ref: Optional[str] = Field(
-        default=None, description="Rank by similarity to this property: 'more like #c2a681'."
+        default=None, description="Rank by similarity to this property: 'more like H14'."
     )
     exclude_refs: list[str] = Field(
         default_factory=list, description="Properties already shown, when the renter asks for others."
@@ -93,7 +93,7 @@ class SearchArgs(BaseModel):
 
 
 class DetailsArgs(BaseModel):
-    ref: str = Field(description="The property's ref, e.g. '#c2a681'")
+    ref: str = Field(description="The property's ref, e.g. 'H14'")
 
 
 class AreaArgs(BaseModel):
@@ -112,25 +112,22 @@ class AreaArgs(BaseModel):
 # --- helpers -----------------------------------------------------------------
 
 def ref_of(prop: Property) -> str:
-    return "#" + str(prop.id)[:REF_LENGTH]
+    return f"H{prop.code}"
 
 
-def parse_ref(ref: str) -> str:
-    """'#C2A681' -> 'c2a681'. Raises ToolError on anything that is not a ref."""
+def parse_ref(ref: str) -> int:
+    """'h14' -> 14. Raises ToolError on anything that is not a ref."""
     match = _REF_PATTERN.match(ref.strip().lower())
     if not match:
-        raise ToolError(f"{ref!r} is not a property ref; refs look like '#c2a681'.")
-    return match.group(1)
+        raise ToolError(f"{ref!r} is not a property ref; refs look like 'H14'.")
+    return int(match.group(1))
 
 
 def _ref_filter(ref: str):
-    return cast(Property.id, String).startswith(parse_ref(ref))
+    return Property.code == parse_ref(ref)
 
 
-def _naira(value: Any) -> str | None:
-    if value is None:
-        return None
-    return f"₦{Decimal(str(value)):,.0f}"
+_naira = naira
 
 
 def _media(prop: Property) -> dict:
@@ -141,13 +138,12 @@ def _type_label(prop: Property) -> str | None:
     return prop.property_type.replace("_", " ") if prop.property_type else None
 
 
-def renter_notes(prop: Property) -> list[str]:
-    """What a renter is told about a property beyond its listing. A whitelist.
+def footage_concerns(prop: Property) -> list[str]:
+    """Defects the footage clearly shows, for when the renter asks what the home is like.
 
-    `confidence_notes` is written for the human at ingestion review, and much of
-    it is not for renters: `possible` defects are unconfirmed, `edited_by_hand`
-    is our bookkeeping. So this picks out what may be said, rather than passing
-    the notes through minus a blacklist that a new note kind would slip past.
+    Not on the card and never volunteered: the renter can watch the video. A
+    whitelist, like the card's fee notes (cards.fee_notes): `possible` defects
+    are unconfirmed and stay with the human at review.
 
     Reads `media_tags` as a plain dict, not through MediaAnalysis: that schema
     keeps changing, and a stored row that no longer validates must not quietly
@@ -171,16 +167,6 @@ def renter_notes(prop: Property) -> list[str]:
             "The agent says it is new, but the footage shows signs of previous "
             "occupation" + (f": {evidence}" if evidence else ".")
         )
-
-    if prop.property_type == "boys_quarters":
-        # Self-contain searches include BQs, and some BQs share facilities.
-        notes.append("This is a boys' quarters (BQ): confirm it has its own toilet and bathroom.")
-
-    confidence = prop.confidence_notes or {}
-    # Fee exclusions explain the move-in total: what recurs, what has no amount yet.
-    notes.extend(confidence.get("fee_exclusions") or [])
-    if confidence.get("stated_total_check"):
-        notes.append(confidence["stated_total_check"])
     return notes
 
 
@@ -203,50 +189,62 @@ def _not_stated(prop: Property, args: SearchArgs) -> list[str]:
 
 
 def _card(prop: Property, args: SearchArgs, profiles: dict | None = None) -> dict:
+    """What the agent sees of a result. The renter sees the full card (havn/cards.py)."""
     return _drop_empty({
         "ref": ref_of(prop),
-        "type": _type_label(prop),
-        "bedrooms": prop.bedrooms,
-        "area": prop.area,
+        "title": title(prop),
         "location": prop.location_raw,
         "rent_per_year": _naira(prop.rent),
         "move_in_total": _naira(prop.total_move_in_cost),
         "summary": _media(prop).get("summary"),
         "eligibility": prop.eligibility_notes,
-        "heads_up": renter_notes(prop),
         "not_stated": _not_stated(prop, args),
         "area_info": area_hint((profiles or {}).get(prop.area), prop.area, getattr(prop, "places", None)),
     })
+
+
+def _filters(args: SearchArgs, types: bool = True) -> list:
+    """The WHERE clauses for the hard criteria; `types=False` leaves out the type filter."""
+    filters = []
+    if args.areas:
+        filters.append(or_(Property.area.in_(args.areas), Property.area.is_(None)))
+    if types and args.property_types:
+        filters.append(
+            or_(Property.property_type.in_(matching_types(args.property_types)), Property.property_type.is_(None))
+        )
+    if args.min_bedrooms is not None:
+        filters.append(or_(Property.bedrooms >= args.min_bedrooms, Property.bedrooms.is_(None)))
+    if args.max_bedrooms is not None:
+        filters.append(or_(Property.bedrooms <= args.max_bedrooms, Property.bedrooms.is_(None)))
+    if args.max_rent is not None:
+        filters.append(or_(Property.rent <= args.max_rent, Property.rent.is_(None)))
+    if args.max_move_in_total is not None:
+        filters.append(
+            or_(Property.total_move_in_cost <= args.max_move_in_total, Property.total_move_in_cost.is_(None))
+        )
+    filters += [~_ref_filter(ref) for ref in args.exclude_refs]
+    return filters
+
+
+def other_types_note(counts: dict[str, int]) -> dict:
+    """Says what an empty typed search would have found with no type: 'none' must not read as 'nothing here'."""
+    return {
+        "other_types_matching": {kind.replace("_", " "): n for kind, n in sorted(counts.items())},
+        "meaning": "No home of the types asked for; these other types match every other "
+        "criterion. Tell the renter, and offer them.",
+    }
 
 
 def search_properties(args: SearchArgs) -> dict:
     """Hard criteria in WHERE, soft preferences as a vector ranking.
 
     Each hard filter also admits NULL, so an unknown is shown and labelled
-    rather than dropped.
+    rather than dropped. A typed search that finds nothing also says which other
+    types would match: in November 2026 the agent read "houses in Dawaki" as
+    bungalows and duplexes, found none, and told the renter Dawaki had nothing,
+    with four flats listed there.
     """
-    statement = select(Property)
-    if args.areas:
-        statement = statement.where(or_(Property.area.in_(args.areas), Property.area.is_(None)))
-    if args.property_types:
-        statement = statement.where(
-            or_(Property.property_type.in_(matching_types(args.property_types)), Property.property_type.is_(None))
-        )
-    if args.min_bedrooms is not None:
-        statement = statement.where(or_(Property.bedrooms >= args.min_bedrooms, Property.bedrooms.is_(None)))
-    if args.max_bedrooms is not None:
-        statement = statement.where(or_(Property.bedrooms <= args.max_bedrooms, Property.bedrooms.is_(None)))
-    if args.max_rent is not None:
-        statement = statement.where(or_(Property.rent <= args.max_rent, Property.rent.is_(None)))
-    if args.max_move_in_total is not None:
-        statement = statement.where(
-            or_(
-                Property.total_move_in_cost <= args.max_move_in_total,
-                Property.total_move_in_cost.is_(None),
-            )
-        )
-    for ref in args.exclude_refs:
-        statement = statement.where(~_ref_filter(ref))
+    statement = select(Property).where(*_filters(args))
 
     with session_scope() as session:
         query_vector = None
@@ -274,8 +272,14 @@ def search_properties(args: SearchArgs) -> dict:
             for profile in session.execute(select(AreaProfile).where(AreaProfile.area.in_(areas))).scalars()
         } if areas else {}
         results = [_card(prop, args, profiles) for prop in rows]
+        if results or not args.property_types:
+            return {"count": len(results), "results": results}
+        counts = dict(session.execute(
+            select(Property.property_type, func.count()).where(*_filters(args, types=False))
+            .group_by(Property.property_type)
+        ).all())
 
-    return {"count": len(results), "results": results}
+    return {"count": 0, "results": [], **(other_types_note(counts) if counts else {})}
 
 
 # --- get_area_profile --------------------------------------------------------
@@ -356,12 +360,9 @@ def _footage(prop: Property) -> dict:
 
 def get_property_details(args: DetailsArgs) -> dict:
     with session_scope() as session:
-        matches = session.execute(select(Property).where(_ref_filter(args.ref)).limit(2)).scalars().all()
-        if not matches:
+        prop = session.execute(select(Property).where(_ref_filter(args.ref))).scalars().first()
+        if prop is None:
             raise ToolError(f"No property has the ref {args.ref}.")
-        if len(matches) > 1:
-            raise ToolError(f"{args.ref} matches more than one property; use the full ref.")
-        prop = matches[0]
         return _drop_empty({
             "ref": ref_of(prop),
             "type": _type_label(prop),
@@ -372,7 +373,8 @@ def get_property_details(args: DetailsArgs) -> dict:
             "eligibility": prop.eligibility_notes,
             "agent_claims_unverified": prop.other_notes,
             "footage_shows": _footage(prop),
-            "heads_up": renter_notes(prop),
+            "visible_concerns": footage_concerns(prop),
+            "heads_up": fee_notes(prop),
             "photos": len(prop.photo_urls or []),
             "videos": len(prop.video_urls or []),
         })
@@ -401,13 +403,15 @@ TOOL_SCHEMAS = [
     _tool_schema(
         "search_properties",
         "Find rentals. Hard criteria filter; soft_preferences or like_ref only "
-        "rank. Returns short cards with each property's ref.",
+        "rank. Returns each property's ref and a short summary; the renter sees "
+        "the full card for each ref you show as [[H14]].",
         SearchArgs,
     ),
     _tool_schema(
         "get_property_details",
-        "Full fee breakdown, what the footage shows, eligibility and heads-ups "
-        "for one property, by ref.",
+        "Full fee breakdown, eligibility, the agent's unverified claims, and what "
+        "the footage shows and visible_concerns -- those two only for when the "
+        "renter asks what the home looks like. By ref.",
         DetailsArgs,
     ),
     _tool_schema(

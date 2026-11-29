@@ -138,7 +138,9 @@ oversights — do not "helpfully" add the more complex version back in.
   Replace with a real Next.js chat UI once retrieval and multi-turn refinement
   work. **Chat UI exists:** `python ui/chat_app.py`, a disposable Gradio page
   that calls `run_agent` directly (FastAPI comes with Next.js). The browser
-  keeps only the session id, which restores the chat after a refresh.
+  keeps only the session id, which restores the chat after a refresh. Replies
+  pass through `cards.render`, which embeds each home's video as an HTML
+  `<video>` tag (Gradio's sanitiser keeps it; only `<style>` is forbidden).
   **Ingestion UI exists:** `streamlit run ui/ingest_app.py`, a disposable
   Streamlit page that calls `havn/ingest.py` directly (no FastAPI endpoints
   yet — those come with the chat backend). It holds the processed candidate
@@ -331,11 +333,13 @@ them in Lugbe, added by the backfill).
   each labelled with its place, and `known_places` with their `searched_on`.
   Tool results are not replayed, so it re-reads when a later turn needs it
   (a database read, no model call). What must not depend on the agent remembering
-  is in code: each `search_properties` card carries a short `area_info` hint built
-  from the listing's places (`"Trademore Estate": "3 findings (demolition,
-  flooding): read them with get_area_profile before presenting this home"`,
-  `"Seman Estate": "not researched yet"`), so it knows when there is something to
-  tell. The tool's result also spells out what "found nothing" and "not
+  is in code: each `search_properties` result carries a short `area_info` hint built
+  from the listing's places (`"Trademore Estate": "3 findings"`,
+  `"Seman Estate": "not researched yet"`), so it knows when it has notes to offer.
+  **Area findings are offered, never volunteered** (decided November 2026): when a
+  home shown has findings, the reply ends with one generic offer ("I also have
+  some notes on the area -- want them?"), naming no topics, and findings are read
+  only once the renter asks. The hint carries no topics for that reason. The tool's result also spells out what "found nothing" and "not
   researched" mean (`found_nothing_means`, `meaning`): the first test run told a
   renter "no evidence that Seman Estate has been flooded", and a prompt rule
   alone did not stop it.
@@ -369,8 +373,9 @@ them in Lugbe, added by the backfill).
 - **A place is re-researched once its `searched_on` is over six months old**,
   when a new listing arrives in it, and the agent always quotes a finding's date.
   A place with no new listings needs a refresh by hand.
-- **Chat eval cases still to write** (no chat eval harness exists yet): showing
-  the Trademore listing must mention its flooding with the right date; asking
+- **Chat eval cases** (now cases 3–6 and 18 in `evals/cases/chat.json`): showing
+  the Trademore listing must offer area notes without naming them, and taking up
+  the offer must give its flooding with the right date; asking
   about an unresearched place must get "I haven't researched that", never "no
   issues"; a home elsewhere in the district must never be called "near" a named
   place. A rolled-back test run in November 2026 got the second right and the
@@ -402,6 +407,7 @@ class Property(Base):
     __tablename__ = "properties"
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    code = Column(Integer, Identity(always=True), unique=True)  # the readable ref: 14 is "H14", see Agent tools
     bedrooms = Column(Integer)
     property_type = Column(String)          # controlled vocabulary: "self_contain", "flat", etc. (havn/vocab.py) — not free text; size lives in `bedrooms`, never in the type
     area = Column(String)                   # canonical district, e.g. "Lugbe"
@@ -557,30 +563,66 @@ the terminal) and the first two tools (`havn/tools.py`). Decisions made with it:
   moved in November 2026, mainly to see what testers actually said:
   `tool_call_log` records searches, not the renter's words or the agent's
   replies. There are no accounts; a session is a random id. Tool calls and
-  results are not replayed, so every property mention carries its **ref** (first
-  six characters of the UUID, `#c2a681`) — the text is all a later turn has to
-  resolve "the second one". A readable code column (`HV-014`) was preferred but
-  needs a hand ALTER on Supabase; revisit when Alembic arrives.
+  results are not replayed, so every property mention carries its **ref**,
+  `H` plus the row's `code` (`H14`) — the text is all a later turn has to
+  resolve "the second one". `code` is a Postgres identity column, the same home
+  in every chat, never reused. It replaced six hex characters of the UUID
+  (`#c2a681`), which renters found hard to type, by hand ALTER in November 2026
+  (existing rows numbered by `created_at`). A per-chat numbering (1, 2, 3) was
+  considered and rejected: it needs a stored mapping per session.
 - **Budget means yearly rent** (`max_rent`); "all-in" / "upfront" switches to
   `max_move_in_total`.
 - **An unknown hard field is shown, not dropped.** Every hard filter also
   admits NULL, and the card lists the field under `not_stated`. A bare SQL
   comparison would silently drop the row — the non-negotiable rule again.
-- **What reaches a renter is a whitelist** (`renter_notes`): `clear` defects,
-  agent-says-new-but-footage-shows-wear, `fee_exclusions`, and the stated-total
-  gap. `possible` defects, `edited_by_hand`, `source_conflicts` and geocoding
-  notes stay with the human reviewer.
+- **Homes are shown as cards built in code** (`havn/cards.py`), not written by
+  the model: the agent writes `[[H14]]` and the display swaps it for the card.
+  Agents in real life send the video first, so the card is, in order: title (ref,
+  size, type, first place, district), rent and move-in breakdown, the video (or
+  up to 4 photos), the media `summary`, fee heads-ups, the landlord's conditions,
+  and what the listing does not state. Any home a search returned that the reply
+  has no marker for gets its card appended (`ensure_cards`), so the
+  never-hide rule is enforced in code. `messages` stores the markers, not the
+  cards: replaying cards every turn would outgrow the per-minute quota, so a card
+  is rendered at display time from the row as it is then. Missing cards go
+  right after the reply's last card, so a closing line stays last.
+- **The model gets one line per home already shown** (`cards.shown_homes_note`,
+  added in `run_agent` as a system note after the history): `H4 · Self-contain
+  at Von Road, Lugbe · rent ₦800,000 · move-in ₦1,015,000`, read from the row at
+  replay time. Bare markers left the next turn unable to resolve "the Von Road
+  one" or "the cheapest". About 25 tokens a home. **Not inside the replayed
+  replies:** that was tried first, and the model copied the line after its own
+  markers, so renters saw it under each card. The model imitates the shape of
+  its past replies, so those stay bare markers; `markers_alone` also drops any
+  text after a marker on its own line, before saving, rendering and replay. Replaying full tool results was rejected for now:
+  ~1,000 tokens a search against 8,000 a minute, stale figures, and `messages`
+  would have to store tool calls. Fall-back if evals show it is still short of
+  context: full tool results for the last turn only.
+- **Heads-ups are fees only, and a whitelist** (`cards.fee_notes`):
+  `fee_exclusions` and the stated-total gap. `clear` defects and
+  agent-says-new-but-footage-shows-wear (`tools.footage_concerns`) are given only
+  when the renter asks what a home looks like, from `get_property_details`: the
+  renter can watch the video. `possible` defects, `edited_by_hand`,
+  `source_conflicts` and geocoding notes stay with the human reviewer.
 - **Seven property types, each with its wordings** (`PROPERTY_TYPE_WORDINGS` in
   `havn/vocab.py`): `self_contain`, `flat`, `boys_quarters`, `shared`,
   `bungalow`, `duplex`, `other`. Replaced 18 overlapping types in November 2026,
   after extraction stored one-bedroom flats as `mini_flat` while the agent
   searched `flat_apartment` with bedrooms=1, silently hiding matching homes.
+  "A house" means any home, not bungalow + duplex: that rule made "houses in
+  Dawaki" find nothing, with four flats listed (November 2026). And a typed
+  search that finds nothing returns `other_types_matching` (the counts with no
+  type filter), so an over-narrow type can't read as "nothing in this area".
+  The same chat also carried bedrooms=1 from a Lugbe search into Dawaki and
+  offered "a nearby district", so the prompt now says a new area or "any" starts
+  a fresh search, and names the nearby phrasings it must not use. Both are prompt
+  rules only, and want a chat eval case.
   Extraction and search read the same mapping, so they land on the same word.
   Size is `bedrooms`, never a type. To teach it a new term, add a wording. The
   price paid: "detached" vs "terrace" is no longer a hard filter.
 - **A self-contain search also includes BQs, one way only** (`ALSO_MATCHES`),
   in code because the agent forgetting would hide homes. BQs are always stored
-  as `boys_quarters`, and every BQ carries a confirm-the-facilities heads-up.
+  as `boys_quarters`, and the card's title says so ("Boys' quarters (BQ)").
 - **Area talk only from `get_area_profile`; no commutes or contact yet** — the
   system prompt makes the agent say so rather than answer from general knowledge.
 - Every naira figure the agent quotes, agency/legal as an amount included, is
@@ -645,15 +687,30 @@ the terminal) and the first two tools (`havn/tools.py`). Decisions made with it:
   - Every prompt version is saved under `evals/prompts/<suite>/<hash>.txt`.
     The media prompt behind the first recorded media run (`b9c56543`) was
     not kept.
-- Hand-label 20–30 realistic natural-language queries against the seed
-  dataset with expected matches; report actual precision.
+- **Chat evals exist** (`python -m evals.chat`, built November 2026; the
+  docstring in `evals/chat.py` lists every check). 20 cases in
+  `evals/cases/chat.json`, committed, each a scripted conversation run through
+  the real `run_agent`. Decisions:
+  - **Recorded as Langfuse experiments**, not in the case file like ingestion:
+    each run first upserts the cases into the Langfuse dataset `havn-chat`, then
+    runs them, so runs (model, prompt hash, listing count in the metadata) are
+    compared in Langfuse's UI next to their traces.
+  - **Code checks where possible** (search arguments, cards shown, tools called,
+    banned or required words), scored as `checks`; an LLM judge only for wording
+    (`judge`), `GROQ_JUDGE_MODEL`: qwen, a different family from the agent.
+  - **Same `confirmed` rule as ingestion**: only confirmed cases run unless `--all`.
+  - **Real tables, `eval-` session ids**: the history replay is under test too,
+    and eval rows are easy to filter out.
+  - Expected homes depend on the catalogue (51 homes when written): a new
+    listing in an area can break a case for the wrong reason, so re-check the
+    labels after ingestion.
 - Required eval case: a property matching all hard criteria but with poor
   advisory signals (far commute, so-so area profile) must still appear, with
-  the note attached — never silently filtered.
+  the note attached — never silently filtered. (Chat case 3; no commute yet.)
 - Wire the eval suite into `pytest` + GitHub Actions.
-- A plain logging table in Postgres (which tool got called, what it
-  returned) is sufficient tracing at this scale — no Langfuse/Braintrust
-  needed yet. `tool_call_log` covers tools; `model_call_log` holds tokens
+- Chat turns are also traced to Langfuse, with an estimated cost
+  (`PRICES_PER_MILLION_USD` in `havn/config.py`; Langfuse sums tokens but not
+  cost, so `cost_details` carries its own `total`). `tool_call_log` covers tools; `model_call_log` holds tokens
   (cached ones separately), latency and any error for every chat model call, failed ones included.
   Ingestion's model calls are not logged there yet.
 

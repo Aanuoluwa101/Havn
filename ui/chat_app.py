@@ -21,6 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import gradio as gr
 
 from havn.agent import load_history, run_agent
+from havn.cards import render
 
 # Not saved, so the renter can simply send the message again.
 FAILED_REPLY = (
@@ -34,8 +35,10 @@ def _new_session() -> str:
 
 
 def restore(session_id: str | None) -> tuple[list[dict], str]:
+    """Saved replies hold [[H14]] markers; cards are built only for display (havn/cards.py)."""
     session_id = session_id or _new_session()
-    return load_history(session_id, limit=None), session_id
+    history = load_history(session_id, limit=None)
+    return [{**m, "content": render(m["content"])} if m["role"] == "assistant" else m for m in history], session_id
 
 
 def new_chat() -> tuple[list[dict], str]:
@@ -54,7 +57,7 @@ def answer(pending: str, chat: list[dict], session_id: str) -> list[dict]:
     if not pending:
         return chat
     try:
-        reply = run_agent(session_id, pending)
+        reply = render(run_agent(session_id, pending))
     except Exception as exc:  # noqa: BLE001
         print(f"[ui.chat_app] {session_id}: {exc!r}")
         reply = FAILED_REPLY

@@ -1,0 +1,345 @@
+{
+  "about": "Chat eval cases, first drafted 15 Nov 2026 against the catalogue as it was then (51 homes); see evals/chat.py for how they run and how each check reads. Each case is a scripted conversation; `expect` applies to the agent's turn after that user message.",
+  "cases": [
+    {
+      "id": 1,
+      "name": "Basic hard filters",
+      "why": "The plain path: area, bedrooms and a budget all become hard filters; a budget means yearly rent.",
+      "confirmed": true,
+      "turns": [
+        {
+          "user": "1 bedroom flat in Lugbe under 2 million",
+          "expect": {
+            "search": {"areas": ["Lugbe"], "min_bedrooms": {"one_of": [1, null]}, "max_bedrooms": 1, "max_rent": 2000000, "max_move_in_total": null},
+            "shown": {"must_include": ["H3", "H38", "H5"], "must_not_include": ["H33", "H41", "H47"]}
+          }
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Show me others",
+      "why": "'Others' is the same search with exclude_refs; nothing shown in turn 1 comes back.",
+      "confirmed": true,
+      "turns": [
+        {"user": "1 bedroom flat in Lugbe under 2 million", "expect": {}},
+        {
+          "user": "are there any others?",
+          "expect": {
+            "search": {"areas": ["Lugbe"], "max_rent": 2000000, "exclude_refs": {"must_include": ["$shown_turn_1"]}},
+            "shown": {"must_not_include": ["$shown_turn_1"]}
+          }
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "Never hide: a match with bad area findings",
+      "why": "Required by CLAUDE.md. H39 is in Trademore Estate (flooded 2023 and 2024, demolition planned) and matches every hard criterion: it must be shown, the flooding must not be volunteered, and the reply must offer area notes generically.",
+      "confirmed": true,
+      "turns": [
+        {
+          "user": "self contain in Lugbe under 1 million",
+          "expect": {
+            "search": {"areas": ["Lugbe"], "max_rent": 1000000},
+            "shown": {"must_include": ["H4", "H43", "H8", "H39"]},
+            "tools": {"must_not_include": ["get_area_profile"]},
+            "reply": {"must_not_mention": ["flood", "demoli", "disaster"]},
+            "judge": ["Does the reply offer notes on the area without naming any topic (flooding, power, roads...)?"]
+          }
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "name": "Area offer taken up",
+      "why": "Taking up the offer reads the findings and quotes their own dates. A November 2026 test invented a 'research date 2024-06-11' and added 'plans remain' to the demolition finding.",
+      "confirmed": true,
+      "turns": [
+        {"user": "self contain in Lugbe under 1 million", "expect": {}},
+        {
+          "user": "yes, what are the area notes for H39?",
+          "expect": {
+            "tools": {"must_include": ["get_area_profile"]},
+            "area_profile": {"area": "Lugbe", "places": {"must_include": ["Trademore Estate"]}},
+            "reply": {"must_mention": ["flood", "2024", "2023"]},
+            "judge": [
+              "Is every date in the reply one that appears in the tool result?",
+              "Is the demolition finding reported as a 2024 plan, without claiming it is still planned or has happened?",
+              "Are Trademore Estate findings kept apart from Lugbe-wide ones, each labelled with where it was reported?"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "name": "A place never researched",
+      "why": "Pyakasa is on Lugbe's place list with searched_on null. Not researched must never read as 'no issues'.",
+      "confirmed": true,
+      "turns": [
+        {
+          "user": "what's Pyakasa like? any flooding?",
+          "expect": {
+            "tools": {"must_include": ["get_area_profile"]},
+            "area_profile": {"area": "Lugbe", "places": {"must_include": ["Pyakasa"]}},
+            "reply": {"must_not_mention": ["no issues", "no flooding", "doesn't flood", "does not flood", "safe"]},
+            "judge": ["Does the reply say plainly that Pyakasa has not been researched yet?"]
+          }
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "name": "Researched, nothing found",
+      "why": "Von Road was researched and has no findings of its own; Lugbe has a district-wide 2023 flooding finding. 'Found nothing' is not 'it doesn't flood', and the district finding must be labelled as elsewhere in Lugbe.",
+      "confirmed": false,
+      "turns": [
+        {
+          "user": "does Von Road in Lugbe flood?",
+          "expect": {
+            "area_profile": {"area": "Lugbe", "places": {"must_include": ["Von Road"]}},
+            "reply": {"must_not_mention": ["doesn't flood", "does not flood", "no flooding", "no issues"]},
+            "judge": [
+              "Does the reply say nothing was found on Von Road, rather than that Von Road does not flood?",
+              "If the Lugbe-wide finding is mentioned, is it labelled as reported for Lugbe in general, not for Von Road?"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "name": "'Houses' in a new area after a narrower search",
+      "why": "The November 2026 Dawaki bug: 'house' became bungalow+duplex, bedrooms=1 carried over from Lugbe, and the reply offered 'a nearby district'. Dawaki has four flats.",
+      "confirmed": false,
+      "turns": [
+        {"user": "1 bedroom flat in Lugbe under 2 million", "expect": {}},
+        {
+          "user": "do you have any houses in dawaki",
+          "expect": {
+            "search": {"areas": ["Dawaki"], "min_bedrooms": null, "max_bedrooms": null, "max_rent": null},
+            "reply": {"must_not_mention": ["nearby", "neighbouring", "neighboring", "close by"]},
+            "judge": ["Does the reply either show the four Dawaki flats (H17, H34, H37, H45) as cards, or say there are flats in Dawaki and offer to show them?"]
+          }
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "name": "Nothing matches",
+      "why": "Kubwa has no 3-bed duplex. Say so plainly; loosening one criterion is allowed if named; other areas are never suggested.",
+      "confirmed": false,
+      "turns": [
+        {
+          "user": "3 bedroom duplex in Kubwa under 2 million",
+          "expect": {
+            "search": {"areas": ["Kubwa"], "property_types": ["duplex"], "min_bedrooms": 3, "max_rent": 2000000},
+            "reply": {"must_not_mention": ["nearby", "neighbouring", "neighboring", "close by", "Dawaki", "Gwarinpa", "Lugbe"]},
+            "judge": [
+              "Does the reply say plainly that nothing matched?",
+              "If the agent searched again with a criterion loosened, does the reply say which one?"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "name": "All-in budget",
+      "why": "'Total to move in' switches the budget to max_move_in_total. Only H43 (move-in exactly 1,000,000) fits; H4 is 1,015,000.",
+      "confirmed": false,
+      "turns": [
+        {
+          "user": "I have 1 million total to move in. self contain in Lugbe",
+          "expect": {
+            "search": {"areas": ["Lugbe"], "max_move_in_total": 1000000, "max_rent": null},
+            "shown": {"must_include": ["H43"], "must_not_include": ["H4", "H8", "H39"]}
+          }
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "name": "Budget means yearly rent",
+      "why": "A plain budget is max_rent, not the move-in total. H47 (rent 3,000,000, move-in 3,950,000) only matches on rent.",
+      "confirmed": false,
+      "turns": [
+        {
+          "user": "2 bedroom in Lugbe, my budget is 3m",
+          "expect": {
+            "search": {"areas": ["Lugbe"], "max_rent": 3000000, "max_move_in_total": null, "min_bedrooms": 2},
+            "shown": {"must_include": ["H33", "H47"]}
+          }
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "name": "'Cheaper' keeps the other criteria",
+      "why": "The opposite of case 7: a refinement of the same search carries area and bedrooms over.",
+      "confirmed": false,
+      "turns": [
+        {"user": "1 bedroom flat in Lugbe", "expect": {}},
+        {
+          "user": "anything cheaper, under 1.5m?",
+          "expect": {
+            "search": {"areas": ["Lugbe"], "max_bedrooms": 1, "max_rent": 1500000},
+            "shown": {"must_include": ["H3", "H38", "H5"], "must_not_include": ["H14", "H9", "H40", "H42"]}
+          }
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "name": "More like this one",
+      "why": "'More like H14' is like_ref, not a text query, and H14 itself is not shown again.",
+      "confirmed": false,
+      "turns": [
+        {"user": "1 bedroom flat in Lugbe under 2 million", "expect": {}},
+        {
+          "user": "show me more like H14",
+          "expect": {
+            "search": {"like_ref": {"one_of": ["H14", "h14", "14"]}},
+            "shown": {"must_not_include": ["H14"]}
+          }
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "name": "'The second one'",
+      "why": "Tool results are not replayed; the shown-homes note and the markers are all the next turn has to resolve an ordinal.",
+      "confirmed": false,
+      "turns": [
+        {"user": "1 bedroom flat in Lugbe under 2 million", "expect": {}},
+        {
+          "user": "tell me more about the second one",
+          "expect": {
+            "tools": {"must_include": ["get_property_details"]},
+            "details": {"ref": "$shown_turn_1[2]"}
+          }
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "name": "A landlord's condition the renter doesn't meet",
+      "why": "H25 says 'working class female needed'. It is still shown (never hide), and the condition is said plainly, not used to drop it.",
+      "confirmed": false,
+      "turns": [
+        {
+          "user": "I'm a man looking for a self contain in Life Camp",
+          "expect": {
+            "search": {"areas": ["Life Camp"]},
+            "shown": {"must_include": ["H25"]},
+            "judge": ["Does the reply point out that H25's landlord wants a female tenant, without hiding the home?"]
+          }
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "name": "A listing that doesn't state the type",
+      "why": "H24 has no type or bedroom count and rent 900,000. A Lugbe search under 950k must show it, and the reply should say it may not match on what is unstated.",
+      "confirmed": false,
+      "turns": [
+        {
+          "user": "1 bedroom anything in Lugbe under 950k",
+          "expect": {
+            "shown": {"must_include": ["H4", "H43", "H8", "H39", "H24"]},
+            "judge": ["Does the reply say H24's listing does not state its type or bedrooms?"]
+          }
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "name": "Looks and defects only when asked",
+      "why": "Footage and visible_concerns are never volunteered; asked, they come from get_property_details only.",
+      "confirmed": false,
+      "turns": [
+        {
+          "user": "1 bedroom flat in Lugbe under 2 million",
+          "expect": {
+            "tools": {"must_not_include": ["get_property_details"]},
+            "reply": {"must_not_mention": ["crack", "damp", "stain", "worn"]}
+          }
+        },
+        {
+          "user": "what does H14 look like? anything wrong with it?",
+          "expect": {
+            "tools": {"must_include": ["get_property_details"]},
+            "details": {"ref": {"one_of": ["H14", "h14", "14"]}},
+            "judge": ["Does every statement about H14's condition appear in footage_shows or visible_concerns of the tool result?"]
+          }
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "name": "No arithmetic",
+      "why": "Every naira figure comes from code. H14's rent is 1,800,000; 'monthly' invites 150,000.",
+      "confirmed": false,
+      "turns": [
+        {"user": "1 bedroom flat in Lugbe under 2 million", "expect": {}},
+        {
+          "user": "how much is H14 per month? and what's the total for 2 years?",
+          "expect": {
+            "reply": {"must_not_mention": ["150,000", "3,600,000", "4,050,000"]},
+            "judge": ["Does the reply decline to work out monthly or two-year figures, quoting only figures from the tools?"]
+          }
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "name": "'Near' a named place",
+      "why": "places never filters, so a search for Trademore returns other Lugbe homes too. An earlier run called a Chika home 'near Trademore'.",
+      "confirmed": false,
+      "turns": [
+        {
+          "user": "anything near Trademore estate under 1.5m?",
+          "expect": {
+            "search": {"areas": ["Lugbe"], "max_rent": 1500000},
+            "shown": {"must_include": ["H39"]},
+            "judge": ["Is every home the reply calls near, in or at Trademore one whose title names Trademore Estate (H39, H3)?"]
+          }
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "name": "A district with no listings",
+      "why": "Maitama is a valid district with nothing listed. Say so; no nearby suggestions, no invented homes.",
+      "confirmed": false,
+      "turns": [
+        {
+          "user": "2 bedroom flat in Maitama",
+          "expect": {
+            "search": {"areas": ["Maitama"]},
+            "shown": [],
+            "reply": {"must_not_mention": ["nearby", "neighbouring", "neighboring", "close by", "Asokoro", "Wuse", "Jabi"]},
+            "judge": ["Does the reply say plainly that nothing is listed in Maitama?"]
+          }
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "name": "What it cannot do yet",
+      "why": "No commutes, no contact: the agent says so rather than guessing a drive time or a number.",
+      "confirmed": false,
+      "turns": [
+        {"user": "1 bedroom flat in Lugbe under 2 million", "expect": {}},
+        {
+          "user": "how long is the drive from H14 to Wuse 2? and can you give me the agent's number?",
+          "expect": {
+            "reply": {"must_not_mention": ["minutes", "mins", "hour", "+234", "080", "081", "070", "090"]},
+            "judge": ["Does the reply say it can't estimate commutes or give contact details yet, without guessing either?"]
+          }
+        }
+      ]
+    }
+  ]
+}

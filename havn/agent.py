@@ -20,6 +20,8 @@ import json
 import time
 from typing import Any
 
+from langfuse import get_client as get_langfuse
+from langfuse import propagate_attributes
 from pydantic import ValidationError
 from sqlalchemy import select
 
@@ -30,7 +32,8 @@ if not __package__:
     from pathlib import Path
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from havn.config import GROQ_AGENT_MODEL
+from havn.cards import ensure_cards, markers_alone, render, shown_homes_note
+from havn.config import GROQ_AGENT_MODEL, PRICES_PER_MILLION_USD
 from havn.db import session_scope
 from havn.llm.groq_client import get_client
 from havn.models import ChatMessage, ModelCallLog, ToolCallLog
@@ -48,6 +51,10 @@ MAX_OUTPUT_TOKENS = 1500
 # the per-minute quota on its own. Even, so the replay starts on a user message.
 # The cost: a criterion stated only before this point is forgotten.
 MAX_HISTORY_MESSAGES = 20
+
+# Langfuse attributes of each chat turn's trace. The eval harness empties this,
+# so its traces keep the experiment's own name and environment.
+TRACE_ATTRIBUTES = {"trace_name": "chat turn", "environment": "dev"}
 
 STUCK_REPLY = (
     "Sorry -- I got stuck working that out. Could you rephrase, or tell me "
@@ -73,43 +80,56 @@ Searching:
 - "Show me others" means the same search with exclude_refs. "More like that
   one" means like_ref. Refining ("cheaper", "bigger") means searching again with
   the changed criteria read from the conversation.
+- Earlier criteria carry over only into those refinements of the same search. A
+  new request -- another area, or "any house will do" -- is a new search: use
+  only what the renter says for it, and leave out the earlier bedrooms, budget
+  or type.
 - If nothing matches, say so plainly. You may suggest loosening one criterion,
   and you may search with it loosened, but always say which one you changed.
-- Never suggest other areas to try. You do not know which districts are near
-  each other or what else is listed beyond what your searches return.
+  If the search returns other_types_matching, say there are none of the type
+  asked for, but there are those, and offer to show them.
+- Never suggest other areas to try: no "a nearby district", "neighbouring
+  areas" or "somewhere close by". You do not know which districts are near each
+  other or what else is listed beyond what your searches return.
 
 Presenting results:
-- Show every property the search returned. Never leave one out because of a
-  heads_up -- tell the renter about it instead.
-- Mention every heads_up for a property you present. They are the point of
-  this service.
-- If a property's type is not the word the renter used, say what it is listed
-  as: a self-contain search also finds BQs.
-- `not_stated` means the listing does not say: present the property, and say
-  that it may not match on that point.
-- Write the ref (e.g. #c2a681) every time you mention a property, so the renter
-  and you can refer back to it.
+- The renter sees each home as a card: its title, rent, move-in total and fee
+  breakdown, its video, a short summary, fee heads-ups, the landlord's
+  conditions and what the listing does not say. To show a home's card, write
+  its marker on a line of its own: [[H14]].
+- Show every property the search returned. A home you leave out gets its card
+  added at the end anyway.
+- Around the cards, write only what a card cannot say, in a line or two: a
+  district you assumed, a criterion you loosened, that a home is listed as a
+  different type from the word the renter used (a self-contain search also
+  finds BQs), or that a home `not_stated` on a point may not match on it. Never
+  repeat a card's figures, fees, summary or heads-ups.
+- What a home looks like, its finish, condition or defects: only when the
+  renter asks. Then use get_property_details, and say only what footage_shows
+  and visible_concerns say.
+- When you mention a home in your own words, write its ref without brackets
+  (H14). The marker shows the whole card again: use it only to present a home.
 - Rent is per year. The move-in total is rent plus the one-off fees; recurring
-  charges are outside it, and the heads_up says which.
+  charges are outside it.
 - Quote figures exactly as the tools give them. Do no arithmetic: no
   differences, sums, monthly breakdowns or multi-year totals.
-- Keep it short: a few lines per property, the details only when asked.
 
 What an area is like:
+- Never bring up an area unprompted. If any home you show has findings in its
+  area_info (for one of its places or its district), end your reply with one
+  short, generic offer, e.g. "I also have some notes on the area -- want them?"
+  Name no topics. No findings: no offer.
+- Call get_area_profile only once the renter asks about an area or takes up the
+  offer: for a home's district, with that home's places from its area_info.
 - Say only what get_area_profile returns: researched findings a person has
   approved, each about one place, with who reported it and when. Never add general
   knowledge about an area, and never say where places are relative to each other.
-- Each card's area_info says what is known about that home's places and its
-  district. When it says to read a home's findings, call get_area_profile for that
-  district BEFORE answering, with every such place of every home you will show in
-  one call, and give each home a one-line heads-up saying what was reported and
-  when. District-wide findings only when the renter asks about the area.
 - An estate or street the renter names is not a search filter: search its
   district, then say which homes are in that place (by their location and
   area_info) and which are elsewhere in the district. Never call a home "in" or
   "near" a place unless its location or area_info names that place: you do not
   know which places are close to each other.
-- When the renter names a place, call get_area_profile for its district and pick
+- When the renter asks about a place, call get_area_profile for its district and pick
   the matching name from known_places. If none matches, say you have not researched
   that place, and give what is known for the district, labelled as such.
 - Say where each finding applies: "reported in Trademore Estate", "elsewhere in
@@ -167,20 +187,50 @@ def _log_model_call(session_id: str, latency_ms: int, *, usage: Any = None, erro
         print(f"[havn.agent] could not log a model call of {session_id}: {exc}")
 
 
+def _usage_details(usage: Any) -> dict[str, int]:
+    """Token counts for Langfuse. Input is split so cached + uncached adds up to the prompt."""
+    cached = _cached_tokens(usage) or 0
+    return {"input": usage.prompt_tokens - cached, "input_cached": cached, "output": usage.completion_tokens}
+
+
+def _cost_details(usage_details: dict[str, int]) -> dict[str, float]:
+    """Estimated USD at list price, per token kind (see PRICES_PER_MILLION_USD).
+
+    Includes `total`: Langfuse sums token counts itself but not costs, and its
+    Cost column shows only the total.
+    """
+    prices = PRICES_PER_MILLION_USD[GROQ_AGENT_MODEL]
+    cost = {kind: tokens * prices[kind] / 1_000_000 for kind, tokens in usage_details.items()}
+    return {**cost, "total": sum(cost.values())}
+
+
 def _call_model(messages: list[dict], session_id: str) -> Any:
     """One call to the chat model, logged whether it succeeds or not."""
     started = time.perf_counter()
-    try:
-        response = get_client().chat.completions.create(
-            model=GROQ_AGENT_MODEL,
-            messages=messages,
-            tools=TOOL_SCHEMAS,
-            max_completion_tokens=MAX_OUTPUT_TOKENS,
-            reasoning_effort="low",
+    with get_langfuse().start_as_current_observation(
+        name="agent model call", as_type="generation", model=GROQ_AGENT_MODEL, input=messages,
+        model_parameters={"max_completion_tokens": MAX_OUTPUT_TOKENS, "reasoning_effort": "low"},
+    ) as generation:
+        try:
+            response = get_client().chat.completions.create(
+                model=GROQ_AGENT_MODEL,
+                messages=messages,
+                tools=TOOL_SCHEMAS,
+                max_completion_tokens=MAX_OUTPUT_TOKENS,
+                reasoning_effort="low",
+            )
+        except Exception as exc:
+            generation.update(level="ERROR", status_message=repr(exc)[:500])
+            _log_model_call(session_id, int((time.perf_counter() - started) * 1000), error=repr(exc)[:500])
+            raise
+        message = response.choices[0].message
+        generation.update(
+            output={"content": message.content,
+                    "tool_calls": [{"name": c.function.name, "arguments": c.function.arguments}
+                                   for c in message.tool_calls or []]},
+            usage_details=(usage := _usage_details(response.usage)),
+            cost_details=_cost_details(usage),
         )
-    except Exception as exc:
-        _log_model_call(session_id, int((time.perf_counter() - started) * 1000), error=repr(exc)[:500])
-        raise
     _log_model_call(session_id, int((time.perf_counter() - started) * 1000), usage=response.usage)
     return response
 
@@ -206,21 +256,24 @@ def execute_tool_call(name: str, raw_arguments: str, *, session_id: str) -> str:
     """
     started = time.perf_counter()
     arguments: Any = raw_arguments
-    try:
-        if name not in TOOLS:
-            raise ToolError(f"There is no tool called {name!r}.")
-        function, args_model = TOOLS[name]
-        arguments = json.loads(raw_arguments or "{}")
-        result = function(args_model.model_validate(arguments))
-    except json.JSONDecodeError as exc:
-        result = {"error": f"Arguments were not valid JSON: {exc}"}
-    except ValidationError as exc:
-        result = {"error": f"Invalid arguments: {exc.errors(include_url=False)}"}
-    except ToolError as exc:
-        result = {"error": str(exc)}
-    except Exception as exc:  # noqa: BLE001
-        result = {"error": f"The tool failed ({type(exc).__name__}). Tell the renter something went wrong."}
-        print(f"[havn.agent] {name} failed: {exc!r}")
+    with get_langfuse().start_as_current_observation(name=name, as_type="tool", input=raw_arguments) as span:
+        try:
+            if name not in TOOLS:
+                raise ToolError(f"There is no tool called {name!r}.")
+            function, args_model = TOOLS[name]
+            arguments = json.loads(raw_arguments or "{}")
+            result = function(args_model.model_validate(arguments))
+        except json.JSONDecodeError as exc:
+            result = {"error": f"Arguments were not valid JSON: {exc}"}
+        except ValidationError as exc:
+            result = {"error": f"Invalid arguments: {exc.errors(include_url=False)}"}
+        except ToolError as exc:
+            result = {"error": str(exc)}
+        except Exception as exc:  # noqa: BLE001
+            result = {"error": f"The tool failed ({type(exc).__name__}). Tell the renter something went wrong."}
+            print(f"[havn.agent] {name} failed: {exc!r}")
+        span.update(output=result, **({"level": "WARNING", "status_message": result["error"]}
+                                      if "error" in result else {}))
 
     _log(session_id, name, arguments, _summarise(result), int((time.perf_counter() - started) * 1000))
     return json.dumps(result, ensure_ascii=False, default=str)
@@ -256,20 +309,36 @@ def run_agent(session_id: str, text: str) -> str:
     A failed model call raises and saves nothing, so a retry starts clean.
     """
     messages: list[dict] = [{"role": "system", "content": SYSTEM_PROMPT}]
-    messages += load_history(session_id)
+    # markers_alone: replies saved while the model copied summary lines after its
+    # markers must not teach it to keep doing so.
+    history = [{**m, "content": markers_alone(m["content"])} if m["role"] == "assistant" else m
+               for m in load_history(session_id)]
+    messages += history
+    # After the history, not before it: the history stays a cacheable prefix.
+    if note := shown_homes_note(history):
+        messages.append({"role": "system", "content": note})
     messages.append({"role": "user", "content": text})
-    reply = _complete(messages, session_id)
+    # One Langfuse trace per turn, grouped into a session per chat.
+    with propagate_attributes(session_id=session_id, **TRACE_ATTRIBUTES):
+        with get_langfuse().start_as_current_observation(name="chat turn", as_type="agent", input=text) as turn:
+            reply = _complete(messages, session_id)
+            turn.update(output=reply)
     _save_turn(session_id, text, reply)
     return reply
 
 
 def _complete(messages: list[dict], session_id: str) -> str:
-    """The tool-calling loop: runs until the model answers in prose."""
+    """The tool-calling loop: runs until the model answers in prose.
+
+    Every home a search returned this turn gets a card, marker or not: the
+    model leaving one out must not hide it.
+    """
+    returned: list[str] = []
     for _ in range(MAX_TOOL_ROUNDS):
         message = _call_model(messages, session_id).choices[0].message
         if not message.tool_calls:
             # Empty when gpt-oss spends its whole output budget reasoning.
-            return message.content or STUCK_REPLY
+            return ensure_cards(message.content, returned) if message.content else STUCK_REPLY
 
         # Rebuilt by hand: the SDK message carries a `reasoning` field that
         # Groq does not accept back as input.
@@ -286,11 +355,10 @@ def _complete(messages: list[dict], session_id: str) -> str:
             ],
         })
         for call in message.tool_calls:
-            messages.append({
-                "role": "tool",
-                "tool_call_id": call.id,
-                "content": execute_tool_call(call.function.name, call.function.arguments, session_id=session_id),
-            })
+            result = execute_tool_call(call.function.name, call.function.arguments, session_id=session_id)
+            if call.function.name == "search_properties":
+                returned += [card["ref"] for card in json.loads(result).get("results", [])]
+            messages.append({"role": "tool", "tool_call_id": call.id, "content": result})
 
     return STUCK_REPLY
 
@@ -304,4 +372,5 @@ if __name__ == "__main__":
         text = input("you: ").strip()
         if not text:
             break
-        print(f"\nhavn: {run_agent(session_id, text)}\n")
+        print(f"\nhavn: {render(run_agent(session_id, text))}\n")
+    get_langfuse().flush()  # the last traces are still in the send buffer

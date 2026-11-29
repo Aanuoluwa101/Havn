@@ -440,7 +440,7 @@ def prompt_decision(candidate: Candidate, existing: list[Property]) -> tuple[str
             console.print(
                 f"  [{index}] {(row.property_type or '?').replace('_', ' ')} "
                 f"in {row.area} @ {_money(row.rent)} "
-                f"[dim]({row.source_ref or 'no ref'}, {str(row.id)[:8]})[/]"
+                f"[dim]({row.source_ref or 'no ref'}, H{row.code})[/]"
             )
         console.print("  [dim]These are shown to jog your memory; nothing is auto-matched.[/]")
 
@@ -494,12 +494,12 @@ def persist(
                 if value is not None:
                     setattr(row, key, value)
             row.embedding = vector
-            on_step(f"updated {str(row.id)[:8]}")
+            on_step(f"updated H{row.code}")
         else:
             row = Property(**fields, embedding=vector)
             session.add(row)
             session.flush()
-            on_step(f"inserted {str(row.id)[:8]}")
+            on_step(f"inserted H{row.code}")
         # Only now, after the save: a discarded listing must not queue research.
         added = add_places(session, row.area, row.places or [])
         if added:

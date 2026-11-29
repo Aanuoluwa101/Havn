@@ -186,7 +186,7 @@ Security: RLS is still off on all tables. Findings going into area_profiles coul
 Standard one bedroom apartment for rent 1,3 million naira twenty five pacent agent fees location fha caution fees TBD inspection fees 12k - called this gwarinpa
 h52 [1:31 PM] To Let Pyakasa lugbe self-contain Rent 800k Agency and legal 200k..bb   missed the A/L fee
 
-python -m streamlit run ui/ingest_app.py
+
 
 
 
@@ -217,3 +217,24 @@ skipping h67
 
 prompt injection
 Prevent the model from answering just any question
+
+
+Context-window
+Quality and speed
+
+Experimenting with max-tokens
+
+
+latency, cost, memory usage
+
+
+So let's take some detour to llmops, especially observability and evaluation, more especially
+
+
+
+python -m streamlit run ui/ingest_app.py
+python ui/chat_app.py
+
+
+
+Excluding is still the model's job. Code makes sure every returned home is shown, but nothing makes sure the model fills in exclude_refs. If it forgets, "show me more" returns the same homes. That's a good chat eval case, and if it turns out to be a real problem, code could fill in exclude_refs from the session's history instead.

@@ -13,6 +13,9 @@ pgvector>=0.3
 groq>=0.11
 google-genai>=2.0
 
+# --- observability: traces of every chat turn (see havn/agent.py) ---
+langfuse>=5.2,<6
+
 # --- media ---
 pillow>=10.0               # downscale photos before they go to Gemini
 

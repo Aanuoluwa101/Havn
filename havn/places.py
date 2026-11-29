@@ -187,23 +187,24 @@ def _signals(profile: Any) -> list[dict]:
 # --- what the agent sees -------------------------------------------------------
 
 def area_hint(profile: Any, area: str | None, places: list[str] | None) -> dict[str, str]:
-    """One line per place for a search card, so the agent knows when there is something to tell.
+    """One line per place for a search card, so the agent knows when it has area notes to offer.
 
     This is in code, not left to the agent remembering: a home in a flood-prone
-    estate must not be shown without the agent at least knowing it could say so.
-    The listing's places come first, then the district itself.
+    estate must not be shown without the agent at least knowing it could offer
+    what is known. Topics are left out on purpose: the offer is generic ("I have
+    some notes on the area -- want them?"), and findings are read only once the
+    renter says yes. The listing's places come first, then the district itself.
 
     Returns, e.g. (approved Lugbe draft, researched 2026-11-11):
         area_hint(lugbe, "Lugbe", ["Trademore Estate"])
-        -> {"Trademore Estate": "3 findings (demolition, flooding): read them with "
-                                "get_area_profile before presenting this home",
-            "Lugbe": "7 district-wide findings (flooding, power, roads, security, water)"}
+        -> {"Trademore Estate": "3 findings",
+            "Lugbe": "7 district-wide findings"}
 
         area_hint(lugbe, "Lugbe", ["Von Road", "FHA Lugbe", "Kapwa"])
         -> {"Von Road": "researched, nothing found",
             "FHA Lugbe": "not researched yet",      (on the list, never searched)
             "Kapwa": "not researched yet",          (not on the list at all)
-            "Lugbe": "7 district-wide findings (flooding, power, roads, security, water)"}
+            "Lugbe": "7 district-wide findings"}
 
         research over six months old adds a date:
         -> {"Lugbe": "researched, nothing found, last researched 2025-01-01"}
@@ -224,15 +225,12 @@ def area_hint(profile: Any, area: str | None, places: list[str] | None) -> dict[
         if place is None or place["searched_on"] is None:
             hint[name] = "not researched yet"
             continue
-        topics = sorted({s["topic"] for s in signals if _key(s.get("place", "")) == _key(name)})
         count = sum(_key(s.get("place", "")) == _key(name) for s in signals)
         if not count:
             hint[name] = "researched, nothing found"
-        elif _key(name) == _key(area):
-            hint[name] = f"{count} district-wide finding{'s' if count != 1 else ''} ({', '.join(topics)})"
         else:
-            hint[name] = (f"{count} finding{'s' if count != 1 else ''} ({', '.join(topics)}): "
-                          "read them with get_area_profile before presenting this home")
+            scope = "district-wide " if _key(name) == _key(area) else ""
+            hint[name] = f"{count} {scope}finding{'s' if count != 1 else ''}"
         if needs_research(place):
             hint[name] += f", last researched {place['searched_on']}"
     return hint

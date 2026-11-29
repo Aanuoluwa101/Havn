@@ -19,6 +19,7 @@ from sqlalchemy import (
     Boolean,
     Column,
     DateTime,
+    Identity,
     Integer,
     Numeric,
     String,
@@ -52,6 +53,10 @@ class Property(Base):
     __tablename__ = "properties"
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    # The readable ref renters and the agent use: code 14 is "H14". Postgres
+    # numbers it; never reused. Added by hand ALTER in November 2026, existing
+    # rows numbered by created_at.
+    code = Column(Integer, Identity(always=True), unique=True, nullable=False)
     bedrooms = Column(Integer)
     property_type = Column(String)          # controlled vocabulary, see havn/vocab.py
     area = Column(String)                   # canonical district, e.g. "Lugbe"

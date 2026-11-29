@@ -27,6 +27,10 @@ GROQ_EXTRACTION_MODEL = "qwen/qwen3.8-27b"
 # hard part of this loop is judgment and tone, not reading a fee table.
 GROQ_AGENT_MODEL = "openai/gpt-oss-120b"
 
+# The chat evals' LLM judge (evals/chat.py). Another family from the agent, so it
+# does not share its blind spots; it shares extraction's daily quota instead.
+GROQ_JUDGE_MODEL = GROQ_EXTRACTION_MODEL
+
 # Gemini for media: one call per listing over every video and photo together,
 # audio included. It replaced Whisper + keyframe-scout + a Groq vision call,
 # because a single call can tell that a photo and a video show the same room.
@@ -41,6 +45,16 @@ EMBEDDING_MODEL = "gemini-embedding-2"
 # is a Matryoshka model, so truncating to 1536 is supported -- but truncated
 # vectors must be re-normalised (see havn/embedding.py).
 EMBEDDING_DIM = 1536
+
+# --- list prices --------------------------------------------------------------
+# What a call would cost on Groq's paid tier, in USD per million tokens. We use
+# the free tier and pay nothing; these are sent to Langfuse as an estimate, so
+# the traces show what usage would cost. Prices change: re-check when changing
+# a model. From console.groq.com/docs/models on 14 November 2026; cached input
+# is half price (console.groq.com/docs/prompt-caching).
+PRICES_PER_MILLION_USD = {
+    GROQ_AGENT_MODEL: {"input": 0.15, "input_cached": 0.075, "output": 0.60},
+}
 
 STORAGE_BUCKET = "property-media"
 

@@ -375,7 +375,7 @@ def decision_section(candidate: Candidate) -> None:
     try:
         with session_scope() as session:
             existing = [(str(r.id), f"{(r.property_type or '?').replace('_', ' ')} in {r.area} "
-                                    f"@ {_money(r.rent)} ({r.source_ref or 'no ref'}, {str(r.id)[:8]})")
+                                    f"@ {_money(r.rent)} ({r.source_ref or 'no ref'}, H{r.code})")
                         for r in find_possible_duplicates(session, candidate.fields["area"],
                                                           candidate.fields["rent"])]
     except Exception as exc:
