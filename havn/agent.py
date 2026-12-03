@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import json
 import time
+from dataclasses import dataclass
 from typing import Any
 
 from langfuse import get_client as get_langfuse
@@ -292,19 +293,38 @@ def load_history(session_id: str, *, limit: int | None = MAX_HISTORY_MESSAGES) -
         return [{"role": row.role, "content": row.content} for row in reversed(rows)]
 
 
-def _save_turn(session_id: str, text: str, reply: str) -> None:
-    """Write both messages together, so a failed turn leaves no half of itself."""
+def _save_turn(session_id: str, text: str, reply: str, trace_id: str | None = None) -> int | None:
+    """Write both messages together, so a failed turn leaves no half of itself.
+
+    Returns the reply's message id, which feedback refers to; None if saving failed.
+    """
     try:
         with session_scope() as session:
             session.add(ChatMessage(session_id=session_id, role="user", content=text))
             session.flush()  # the id is the message order: the user's must come first
-            session.add(ChatMessage(session_id=session_id, role="assistant", content=reply))
+            saved = ChatMessage(session_id=session_id, role="assistant", content=reply, trace_id=trace_id)
+            session.add(saved)
+            session.flush()
+            return saved.id
     except Exception as exc:  # noqa: BLE001
         print(f"[havn.agent] could not save a turn of {session_id}: {exc}")
+        return None
+
+
+@dataclass
+class Turn:
+    reply: str                # with [[H14]] markers; cards are built at display time
+    message_id: int | None    # the saved reply's id, None if saving failed
+    trace_id: str | None      # the Langfuse trace feedback is scored on
 
 
 def run_agent(session_id: str, text: str) -> str:
-    """Take the renter's new message, return Havn's reply, and save both.
+    """Take the renter's new message, return Havn's reply, and save both."""
+    return chat_turn(session_id, text).reply
+
+
+def chat_turn(session_id: str, text: str) -> Turn:
+    """run_agent, plus the ids the web app needs for feedback.
 
     A failed model call raises and saves nothing, so a retry starts clean.
     """
@@ -323,8 +343,9 @@ def run_agent(session_id: str, text: str) -> str:
         with get_langfuse().start_as_current_observation(name="chat turn", as_type="agent", input=text) as turn:
             reply = _complete(messages, session_id)
             turn.update(output=reply)
-    _save_turn(session_id, text, reply)
-    return reply
+            # All zeros when tracing is off: no trace for feedback to land on.
+            trace_id = turn.trace_id if (turn.trace_id or "").strip("0") else None
+    return Turn(reply, _save_turn(session_id, text, reply, trace_id), trace_id)
 
 
 def _complete(messages: list[dict], session_id: str) -> str:

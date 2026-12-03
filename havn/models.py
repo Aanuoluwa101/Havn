@@ -162,6 +162,9 @@ class ChatMessage(Base):
     session_id = Column(String, nullable=False, index=True)
     role = Column(String, nullable=False)   # "user" or "assistant"
     content = Column(Text, nullable=False)
+    # The Langfuse trace of the turn that produced an assistant reply, so a
+    # renter's thumbs up/down lands on it as a score. Added by hand ALTER.
+    trace_id = Column(String)
     created_at = Column(DateTime, default=datetime.datetime.utcnow)
 
 

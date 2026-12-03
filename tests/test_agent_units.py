@@ -187,7 +187,7 @@ class TestRunAgent:
         assert agent.run_agent("s1", "new message") == "here you go"
         assert [m["role"] for m in sent] == ["system", "user", "assistant", "user"]
         assert sent[-1]["content"] == "new message"
-        assert saved == [("s1", "new message", "here you go")]
+        assert saved == [("s1", "new message", "here you go", None)]  # tracing is off in tests: no trace id
 
     def test_failed_model_call_saves_nothing(self, monkeypatch, saved):
         self.client_answering(monkeypatch, RuntimeError("rate limited"))

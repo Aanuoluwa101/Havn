@@ -63,20 +63,40 @@ def fee_notes(prop: Property) -> list[str]:
     return notes
 
 
-def _fee_lines(prop: Property) -> list[str]:
-    lines = [f"- **Rent/year:** {naira(prop.rent) or 'not stated'}",
-             f"- **Move-in total:** {naira(prop.total_move_in_cost) or 'not stated'}"]
+def _move_in_parts(prop: Property) -> list[dict]:
+    """The one-off fees inside the move-in total, each {"label", "amount"}."""
+    parts = []
     if prop.caution_fee:
-        lines.append(f"  - Caution fee {naira(prop.caution_fee)}")
+        parts.append({"label": "Caution fee", "amount": naira(prop.caution_fee)})
     if prop.agency_legal_pct is not None and prop.rent is not None:
         pct = Decimal(str(prop.agency_legal_pct))
-        lines.append(f"  - Agency & legal ({float(pct):g}% of rent) {naira(Decimal(str(prop.rent)) * pct / 100)}")
+        parts.append({"label": f"Agency & legal ({float(pct):g}% of rent)",
+                      "amount": naira(Decimal(str(prop.rent)) * pct / 100)})
     if prop.inspection_fee:
-        lines.append(f"  - Inspection fee {naira(prop.inspection_fee)}")
+        parts.append({"label": "Inspection fee", "amount": naira(prop.inspection_fee)})
     if prop.other_fees and not prop.other_fees_recurring:
         note = f" ({prop.other_fees_note})" if prop.other_fees_note else ""
-        lines.append(f"  - Other fees {naira(prop.other_fees)}{note}")
-    return lines
+        parts.append({"label": f"Other fees{note}", "amount": naira(prop.other_fees)})
+    return parts
+
+
+def card_data(prop: Property) -> dict:
+    """One home's card as plain data, in display order. The web app renders it; `card` is the markdown form."""
+    video = (prop.video_urls or [None])[0]
+    return {
+        "ref": f"H{prop.code}",
+        "title": title(prop),
+        "rent": naira(prop.rent),
+        "move_in_total": naira(prop.total_move_in_cost),
+        "move_in_parts": _move_in_parts(prop),
+        "video_url": video,
+        "photo_urls": [] if video else (prop.photo_urls or [])[:MAX_PHOTOS],
+        "summary": ((prop.media_tags or {}).get("summary") or "").strip() or None,
+        "heads_up": fee_notes(prop),
+        "eligibility": prop.eligibility_notes,
+        "not_stated": [label for label, value in (("type", prop.property_type), ("bedrooms", prop.bedrooms),
+                                                  ("rent", prop.rent)) if value is None],
+    }
 
 
 # Capped by height, not width: the seed videos are portrait phone footage, and
@@ -86,33 +106,35 @@ FOOTAGE_HEIGHT_PX = 360
 _FOOTAGE_STYLE = f"max-height:{FOOTAGE_HEIGHT_PX}px;max-width:100%;width:auto;height:auto"
 
 
-def _footage(prop: Property) -> str:
-    if prop.video_urls:
-        src = html.escape(prop.video_urls[0], quote=True)
+def _footage(data: dict) -> str:
+    if data["video_url"]:
+        src = html.escape(data["video_url"], quote=True)
         return (f'<video src="{src}" controls preload="metadata" height="{FOOTAGE_HEIGHT_PX}" '
                 f'style="{_FOOTAGE_STYLE}"></video>')
     return " ".join(
         f'<img src="{html.escape(url, quote=True)}" alt="photo {i}" height="{FOOTAGE_HEIGHT_PX}" '
         f'style="{_FOOTAGE_STYLE}">'
-        for i, url in enumerate((prop.photo_urls or [])[:MAX_PHOTOS], 1)
+        for i, url in enumerate(data["photo_urls"], 1)
     )
 
 
 def card(prop: Property) -> str:
-    """One home as markdown, the video embedded as HTML."""
-    parts = [f"**H{prop.code} · {title(prop)}**", "\n".join(_fee_lines(prop))]
-    if footage := _footage(prop):
+    """One home as markdown, the video embedded as HTML (for the Gradio page and the CLI)."""
+    data = card_data(prop)
+    fees = [f"- **Rent/year:** {data['rent'] or 'not stated'}",
+            f"- **Move-in total:** {data['move_in_total'] or 'not stated'}"]
+    fees += [f"  - {part['label']} {part['amount']}" for part in data["move_in_parts"]]
+    parts = [f"**{data['ref']} · {data['title']}**", "\n".join(fees)]
+    if footage := _footage(data):
         parts.append(footage)
-    if summary := (prop.media_tags or {}).get("summary"):
-        parts.append(summary.strip())
-    if notes := fee_notes(prop):
-        parts.append("**Heads-up:**\n" + "\n".join(f"- {note}" for note in notes))
-    if prop.eligibility_notes:
-        parts.append(f"**Landlord's condition:** {prop.eligibility_notes}")
-    unknown = [label for label, value in (("type", prop.property_type), ("bedrooms", prop.bedrooms),
-                                          ("rent", prop.rent)) if value is None]
-    if unknown:
-        parts.append(f"**Not stated in the listing:** {', '.join(unknown)}")
+    if data["summary"]:
+        parts.append(data["summary"])
+    if data["heads_up"]:
+        parts.append("**Heads-up:**\n" + "\n".join(f"- {note}" for note in data["heads_up"]))
+    if data["eligibility"]:
+        parts.append(f"**Landlord's condition:** {data['eligibility']}")
+    if data["not_stated"]:
+        parts.append(f"**Not stated in the listing:** {', '.join(data['not_stated'])}")
     return "\n\n".join(parts)
 
 
@@ -152,14 +174,48 @@ def brief(prop: Property) -> str:
             f" · move-in {naira(prop.total_move_in_cost) or 'not stated'}")
 
 
-def _expand(text: str, build) -> str:
-    """Swap each [[H14]] for build(row), all rows in one query. A repeat, or no such row, becomes 'H14'."""
+def _built(text: str, build) -> dict[int, Any]:
+    """build(row) for every home the text has a marker for, in one query."""
     codes = {int(code) for code in MARKER.findall(text)}
     if not codes:
-        return text
+        return {}
     with session_scope() as session:
-        built = {prop.code: build(prop)
-                 for prop in session.execute(select(Property).where(Property.code.in_(codes))).scalars()}
+        return {prop.code: build(prop)
+                for prop in session.execute(select(Property).where(Property.code.in_(codes))).scalars()}
+
+
+def segments(text: str) -> list[dict]:
+    """For the web app: the reply as {"type": "text", "text"} and {"type": "home", "home": card_data}, in order.
+
+    The same rules as `render`: a repeated marker, or one with no such home, becomes plain "H14".
+    """
+    text = markers_alone(text)
+    homes = _built(text, card_data)
+    out: list[dict] = []
+    pending, done, pos = "", set(), 0
+    for match in MARKER.finditer(text):
+        code = int(match.group(1))
+        pending += text[pos:match.start()]
+        pos = match.end()
+        if code in homes and code not in done:
+            done.add(code)
+            if pending.strip():
+                out.append({"type": "text", "text": pending.strip()})
+            pending = ""
+            out.append({"type": "home", "home": homes[code]})
+        else:
+            pending += f"H{code}"
+    pending += text[pos:]
+    if pending.strip():
+        out.append({"type": "text", "text": pending.strip()})
+    return out
+
+
+def _expand(text: str, build) -> str:
+    """Swap each [[H14]] for build(row), all rows in one query. A repeat, or no such row, becomes 'H14'."""
+    built = _built(text, build)
+    if not built and not MARKER.search(text):
+        return text
     done: set[int] = set()
 
     def swap(match: re.Match) -> str:

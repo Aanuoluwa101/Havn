@@ -1,0 +1,107 @@
+"""The web backend (havn/api.py) and the card data it sends. Agent, database and Langfuse are faked."""
+from __future__ import annotations
+
+from contextlib import contextmanager
+from types import SimpleNamespace
+
+import pytest
+from fastapi.testclient import TestClient
+
+from havn import api, cards
+from havn.agent import Turn
+from tests.test_agent_units import prop
+
+SESSION = "web-" + "a" * 32
+
+
+@pytest.fixture
+def client(monkeypatch):
+    monkeypatch.setattr(api, "segments", lambda text: [{"type": "text", "text": text}])
+    return TestClient(api.app)
+
+
+def fake_db(monkeypatch, row):
+    class Result:
+        def scalars(self):
+            return self
+
+        def first(self):
+            return row
+
+    @contextmanager
+    def scope():
+        yield SimpleNamespace(execute=lambda statement: Result())
+
+    monkeypatch.setattr(api, "session_scope", scope)
+
+
+class TestSend:
+    def test_reply_comes_back_with_its_id_and_can_be_rated(self, client, monkeypatch):
+        monkeypatch.setattr(api, "chat_turn", lambda session_id, text: Turn(f"you said {text}", 7, "trace-1"))
+        body = client.post(f"/api/sessions/{SESSION}/messages", json={"text": " hi "}).json()
+        assert body == {"id": 7, "role": "assistant", "segments": [{"type": "text", "text": "you said hi"}],
+                        "can_rate": True}
+
+    def test_a_failed_turn_is_a_503_the_renter_can_retry(self, client, monkeypatch):
+        def fail(session_id, text):
+            raise RuntimeError("rate limited")
+        monkeypatch.setattr(api, "chat_turn", fail)
+        response = client.post(f"/api/sessions/{SESSION}/messages", json={"text": "hi"})
+        assert response.status_code == 503 and "try again" in response.json()["detail"]
+
+    @pytest.mark.parametrize("session", ["web-123", "cli-" + "a" * 32, "eval-abc"])
+    def test_only_web_session_ids_are_accepted(self, client, session):
+        assert client.post(f"/api/sessions/{session}/messages", json={"text": "hi"}).status_code == 422
+
+    def test_an_empty_message_is_refused(self, client):
+        assert client.post(f"/api/sessions/{SESSION}/messages", json={"text": "   "}).status_code == 422
+
+
+class TestFeedback:
+    @pytest.fixture
+    def scores(self, monkeypatch):
+        sent = []
+        monkeypatch.setattr(api, "get_langfuse", lambda: SimpleNamespace(create_score=lambda **kw: sent.append(kw)))
+        return sent
+
+    def url(self, message_id=7):
+        return f"/api/sessions/{SESSION}/messages/{message_id}/feedback"
+
+    def test_a_thumbs_down_with_a_comment_becomes_a_score_on_the_turns_trace(self, client, monkeypatch, scores):
+        fake_db(monkeypatch, SimpleNamespace(trace_id="trace-1"))
+        response = client.post(self.url(), json={"helpful": False, "comment": " showed a duplex "})
+        assert response.status_code == 204
+        assert scores == [{"name": "user_feedback", "value": 0, "data_type": "BOOLEAN", "trace_id": "trace-1",
+                           "score_id": "feedback-7", "comment": "showed a duplex"}]
+
+    def test_a_reply_not_in_this_chat_is_a_404(self, client, monkeypatch, scores):
+        fake_db(monkeypatch, None)
+        assert client.post(self.url(), json={"helpful": True}).status_code == 404 and scores == []
+
+    def test_a_reply_saved_before_feedback_existed_is_a_409(self, client, monkeypatch, scores):
+        fake_db(monkeypatch, SimpleNamespace(trace_id=None))
+        assert client.post(self.url(), json={"helpful": True}).status_code == 409 and scores == []
+
+
+class TestSegments:
+    @pytest.fixture(autouse=True)
+    def homes(self, monkeypatch):
+        monkeypatch.setattr(cards, "_built", lambda text, build: {14: {"ref": "H14"}, 3: {"ref": "H3"}})
+
+    def test_text_and_homes_in_order_and_a_repeat_or_unknown_home_is_plain_text(self):
+        assert cards.segments("Two homes:\n[[H14]]\n[[H3]]\nAlso [[H14]] and [[H99]].") == [
+            {"type": "text", "text": "Two homes:"},
+            {"type": "home", "home": {"ref": "H14"}},
+            {"type": "home", "home": {"ref": "H3"}},
+            {"type": "text", "text": "Also H14 and H99."},
+        ]
+
+
+class TestCardData:
+    def test_figures_come_from_the_row_and_photos_only_without_a_video(self):
+        data = cards.card_data(prop())
+        assert data["ref"] == "H14" and data["move_in_total"] == "₦5,115,000"
+        assert {"label": "Agency & legal (15% of rent)", "amount": "₦600,000"} in data["move_in_parts"]
+        assert data["photo_urls"] == []
+        photos = cards.card_data(prop(video_urls=None, photo_urls=[f"p{i}" for i in range(6)]))
+        assert photos["video_url"] is None and photos["photo_urls"] == ["p0", "p1", "p2", "p3"]

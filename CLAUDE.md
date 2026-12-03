@@ -136,7 +136,18 @@ oversights — do not "helpfully" add the more complex version back in.
   functions as an MCP server rather than inline functions.
 - **Frontend:** build disposable first to validate the pipeline end-to-end.
   Replace with a real Next.js chat UI once retrieval and multi-turn refinement
-  work. **Chat UI exists:** `python ui/chat_app.py`, a disposable Gradio page
+  work. **The web app exists** (December 2026): FastAPI in `havn/api.py`
+  (`uvicorn havn.api:app --port 8000`) and Next.js in `web/` (`npm run dev`,
+  which proxies `/api/*` to the backend via `HAVN_API_URL`, so no CORS). Three
+  endpoints under a browser-made `web-` session id: history, send, feedback.
+  Replies go out as segments, markdown text and homes: a home is
+  `cards.card_data`, laid out by React (`web/components/HomeCard.tsx`) but with
+  every figure still built in Python. `cards.card` (markdown, for Gradio and the
+  CLI) is built from the same data, so the two cannot drift. An effect's return
+  value is its cleanup: returning `scrollIntoView(...)`, which newer browsers
+  make a Promise, crashed the page on first test (`Chat.tsx`). The Gradio page
+  below stays until the web app has seen real use.
+  **Chat UI exists:** `python ui/chat_app.py`, a disposable Gradio page
   that calls `run_agent` directly (FastAPI comes with Next.js). The browser
   keeps only the session id, which restores the chat after a refresh. Replies
   pass through `cards.render`, which embeds each home's video as an HTML
@@ -506,7 +517,9 @@ number and they all came through one agent, so `DEFAULT_CONTACT_NUMBER` in
 distinguishable from a genuinely new property at the human review step.
 
 `messages`: the chat history, one row per user or assistant message, keyed on
-`session_id` (see Agent tools).
+`session_id` (see Agent tools). An assistant row also keeps `trace_id`, its
+turn's Langfuse trace, so renter feedback can be scored on it (hand ALTER,
+December 2026; older rows are null and cannot be rated).
 
 `area_profiles`: separate table, one row per named district, human-approved,
 with place/source/date on each signal in `signals`, and the district's place
@@ -704,6 +717,12 @@ the terminal) and the first two tools (`havn/tools.py`). Decisions made with it:
   - Expected homes depend on the catalogue (51 homes when written): a new
     listing in an area can break a case for the wrong reason, so re-check the
     labels after ingestion.
+- **Renter feedback** (web app, December 2026): 👍/👎 under each reply, then an
+  optional comment. It becomes the Langfuse score `user_feedback` (boolean, with
+  the comment) on that turn's trace, id `feedback-<message id>`, so a change of
+  mind or an added comment replaces the score instead of adding one. With
+  tracing off Langfuse hands out an all-zero trace id; `chat_turn` stores none
+  then, and the API refuses feedback on that reply (409).
 - Required eval case: a property matching all hard criteria but with poor
   advisory signals (far commute, so-so area profile) must still appear, with
   the note attached — never silently filtered. (Chat case 3; no commute yet.)
