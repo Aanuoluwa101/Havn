@@ -25,23 +25,43 @@ export type Message = {
   can_rate: boolean;
 };
 
+async function failure(response: Response): Promise<Error> {
+  const body = await response.json().catch(() => null);
+  return new Error(typeof body?.detail === "string" ? body.detail : `Something went wrong (${response.status}).`);
+}
+
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(path, {
-    ...init,
-    headers: { "Content-Type": "application/json" },
-  });
-  if (!response.ok) {
-    const body = await response.json().catch(() => null);
-    const detail = typeof body?.detail === "string" ? body.detail : `Something went wrong (${response.status}).`;
-    throw new Error(detail);
-  }
+  const response = await fetch(path, { ...init, headers: { "Content-Type": "application/json" } });
+  if (!response.ok) throw await failure(response);
   return (response.status === 204 ? undefined : await response.json()) as T;
 }
 
 export const getHistory = (session: string) => call<Message[]>(`/api/sessions/${session}/messages`);
 
-export const sendMessage = (session: string, text: string) =>
-  call<Message>(`/api/sessions/${session}/messages`, { method: "POST", body: JSON.stringify({ text }) });
+// The reply streams as one JSON event a line: statuses while tools run, then the message.
+export async function sendMessage(session: string, text: string, onStatus: (text: string) => void): Promise<Message> {
+  const response = await fetch(`/api/sessions/${session}/messages`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text }),
+  });
+  if (!response.ok || !response.body) throw await failure(response);
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+  let pending = "";
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    const lines = (pending + value).split("\n");
+    pending = lines.pop() ?? "";
+    for (const line of lines.filter((l) => l.trim())) {
+      const event = JSON.parse(line);
+      if (event.type === "status") onStatus(event.text);
+      else if (event.type === "message") return event.message as Message;
+      else if (event.type === "error") throw new Error(event.detail);
+    }
+  }
+  throw new Error("The reply was cut off. Please try again.");
+}
 
 export const sendFeedback = (session: string, messageId: number, helpful: boolean, comment?: string) =>
   call<void>(`/api/sessions/${session}/messages/${messageId}/feedback`, {

@@ -34,6 +34,7 @@ export default function Chat() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState("");
   const [waiting, setWaiting] = useState(false);
+  const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const bottom = useRef<HTMLDivElement>(null);
 
@@ -59,7 +60,7 @@ export default function Chat() {
     setError(null);
     setWaiting(true);
     try {
-      const reply = await sendMessage(session, text);
+      const reply = await sendMessage(session, text, setStatus);
       setMessages((all) => [...all, reply]);
     } catch (e) {
       // Nothing was saved: take the message back so it can be resent as is.
@@ -68,6 +69,7 @@ export default function Chat() {
       setError((e as Error).message);
     } finally {
       setWaiting(false);
+      setStatus(null);
     }
   }
 
@@ -110,7 +112,7 @@ export default function Chat() {
             )}
           </article>
         ))}
-        {waiting && <p className="thinking">Looking…</p>}
+        {waiting && <p className="thinking">{status ?? "Looking…"}</p>}
         <div ref={bottom} />
       </section>
 

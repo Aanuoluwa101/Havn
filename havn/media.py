@@ -382,6 +382,9 @@ def analyze_media(
                 response_mime_type="application/json",
                 response_schema=MediaAnalysis,
                 temperature=0,
+                # No tools are given, so automatic function calling has nothing to
+                # do; left on by default, the SDK logs a warning on every run.
+                automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
             ),
         )
     finally:

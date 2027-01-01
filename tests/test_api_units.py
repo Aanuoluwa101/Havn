@@ -1,6 +1,7 @@
 """The web backend (havn/api.py) and the card data it sends. Agent, database and Langfuse are faked."""
 from __future__ import annotations
 
+import json
 from contextlib import contextmanager
 from types import SimpleNamespace
 
@@ -35,19 +36,34 @@ def fake_db(monkeypatch, row):
     monkeypatch.setattr(api, "session_scope", scope)
 
 
+def events(response) -> list[dict]:
+    return [json.loads(line) for line in response.text.splitlines() if line.strip()]
+
+
 class TestSend:
     def test_reply_comes_back_with_its_id_and_can_be_rated(self, client, monkeypatch):
-        monkeypatch.setattr(api, "chat_turn", lambda session_id, text: Turn(f"you said {text}", 7, "trace-1"))
-        body = client.post(f"/api/sessions/{SESSION}/messages", json={"text": " hi "}).json()
-        assert body == {"id": 7, "role": "assistant", "segments": [{"type": "text", "text": "you said hi"}],
-                        "can_rate": True}
+        monkeypatch.setattr(api, "chat_turn", lambda session_id, text, on_tool: Turn(f"you said {text}", 7, "trace-1"))
+        response = client.post(f"/api/sessions/{SESSION}/messages", json={"text": " hi "})
+        assert response.headers["content-type"].startswith("application/x-ndjson")
+        assert events(response) == [{"type": "message", "message": {
+            "id": 7, "role": "assistant", "segments": [{"type": "text", "text": "you said hi"}], "can_rate": True}}]
 
-    def test_a_failed_turn_is_a_503_the_renter_can_retry(self, client, monkeypatch):
-        def fail(session_id, text):
+    def test_each_tool_is_announced_before_the_reply(self, client, monkeypatch):
+        def turn(session_id, text, on_tool):
+            on_tool("search_properties", '{"areas": ["Lugbe"]}')
+            on_tool("get_property_details", '{"ref": "H14"}')
+            return Turn("done", 7, "trace-1")
+        monkeypatch.setattr(api, "chat_turn", turn)
+        sent = events(client.post(f"/api/sessions/{SESSION}/messages", json={"text": "hi"}))
+        assert [e.get("text") for e in sent[:2]] == ["Searching homes in Lugbe…", "Looking at H14…"]
+        assert sent[2]["type"] == "message"
+
+    def test_a_failed_turn_is_an_error_the_renter_can_retry(self, client, monkeypatch):
+        def fail(session_id, text, on_tool):
             raise RuntimeError("rate limited")
         monkeypatch.setattr(api, "chat_turn", fail)
-        response = client.post(f"/api/sessions/{SESSION}/messages", json={"text": "hi"})
-        assert response.status_code == 503 and "try again" in response.json()["detail"]
+        sent = events(client.post(f"/api/sessions/{SESSION}/messages", json={"text": "hi"}))
+        assert sent == [{"type": "error", "detail": api.FAILED_REPLY}]
 
     @pytest.mark.parametrize("session", ["web-123", "cli-" + "a" * 32, "eval-abc"])
     def test_only_web_session_ids_are_accepted(self, client, session):
@@ -105,3 +121,28 @@ class TestCardData:
         assert data["photo_urls"] == []
         photos = cards.card_data(prop(video_urls=None, photo_urls=[f"p{i}" for i in range(6)]))
         assert photos["video_url"] is None and photos["photo_urls"] == ["p0", "p1", "p2", "p3"]
+
+
+class TestStatus:
+    @pytest.mark.parametrize("tool, arguments, said", [
+        ("search_properties", '{"areas": ["Lugbe", "Kubwa"]}', "Searching homes in Lugbe and Kubwa…"),
+        ("search_properties", "{}", "Searching homes…"),
+        ("get_area_profile", '{"area": "Lugbe"}', "Reading my notes on Lugbe…"),
+        ("search_properties", "{not json", "Searching homes…"),
+        ("book_viewing", "{}", "Working on it…"),
+    ])
+    def test_what_the_renter_is_told(self, tool, arguments, said):
+        assert api.status(tool, arguments) == said
+
+
+def test_health_touches_the_database(client, monkeypatch):
+    ran = []
+
+    @contextmanager
+    def scope():
+        yield SimpleNamespace(execute=lambda statement: ran.append(str(statement)))
+
+    monkeypatch.setattr(api, "session_scope", scope)
+    assert client.get("/api/health").json() == {"ok": True}
+    assert client.head("/api/health").status_code == 200
+    assert ran == ["select 1", "select 1"]

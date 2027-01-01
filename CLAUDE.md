@@ -145,8 +145,15 @@ oversights — do not "helpfully" add the more complex version back in.
   every figure still built in Python. `cards.card` (markdown, for Gradio and the
   CLI) is built from the same data, so the two cannot drift. An effect's return
   value is its cleanup: returning `scrollIntoView(...)`, which newer browsers
-  make a Promise, crashed the page on first test (`Chat.tsx`). The Gradio page
-  below stays until the web app has seen real use.
+  make a Promise, crashed the page on first test (`Chat.tsx`). Send streams
+  NDJSON (January 2027): a `status` line as each tool starts ("Searching homes
+  in Lugbe…", `api.status`, fed by `chat_turn`'s `on_tool`), then the `message`
+  or an `error`. It is progress only, not token streaming: the reply still needs
+  `ensure_cards` and `markers_alone` whole. A failed turn is now an `error`
+  event under HTTP 200, not a 503. `next dev`'s proxy gives up after 30s and
+  cuts a slow turn short; open it as `localhost`, not `127.0.0.1`, or Next
+  blocks its own scripts. The Gradio page below stays until the web app has
+  seen real use.
   **Chat UI exists:** `python ui/chat_app.py`, a disposable Gradio page
   that calls `run_agent` directly (FastAPI comes with Next.js). The browser
   keeps only the session id, which restores the chat after a refresh. Replies
@@ -166,8 +173,15 @@ oversights — do not "helpfully" add the more complex version back in.
   text in Python (the model is never asked to recompute) and records
   `edited_by_hand` in `confidence_notes`. Media uploads to Storage happen in
   `persist`, after the save decision, in the CLI and the UI alike.
-- **Deployment:** Railway, Render, or Fly.io for the backend; Vercel for the
-  Next.js frontend; Supabase covers DB + storage.
+- **Deployment:** done in December 2026: the FastAPI backend on Render, the
+  Next.js frontend on Vercel; Supabase covers DB + storage, Langfuse Cloud the
+  tracing. **Render belongs in Frankfurt, next to the database** (Supabase
+  `eu-west-1`, Ireland): from Oregon each database session cost ~0.5s, and a
+  search turn opens about nine, so more time went on round trips than on the
+  models. Vercel's `HAVN_API_URL` is read at build time: change it, then
+  redeploy. `GET|HEAD /api/health` runs `select 1`, for an uptime pinger: Render's
+  free instance sleeps after 15 minutes idle (the next request waits 30-60s), and
+  Supabase pauses a project after a week unused (the app then 500s).
 - **Geocoding:** Nominatim (OpenStreetMap, free, self-hosted) as the default,
   since Nigerian addresses are often informal/landmark-based ("Trademoore
   Estate phase 3", "peace village Catholic Church"). Escalate to Google's
@@ -673,7 +687,7 @@ the terminal) and the first two tools (`havn/tools.py`). Decisions made with it:
    hints); all 13 districts with listings are live.
 8. Scheduling handoff (wa.me).
 9. Evaluation harness — should be running from early on, not bolted on.
-10. Deployment.
+10. Deployment. Done in December 2026 (backend on Render, frontend on Vercel).
 
 ## Evaluation
 
@@ -731,6 +745,8 @@ the terminal) and the first two tools (`havn/tools.py`). Decisions made with it:
   (`PRICES_PER_MILLION_USD` in `havn/config.py`; Langfuse sums tokens but not
   cost, so `cost_details` carries its own `total`). `tool_call_log` covers tools; `model_call_log` holds tokens
   (cached ones separately), latency and any error for every chat model call, failed ones included.
+  Both are written by one background thread (`agent._log_writer`), so the reply
+  never waits on a log write; `created_at` is the call's time, not the write's.
   Ingestion's model calls are not logged there yet.
 
 ## Naming

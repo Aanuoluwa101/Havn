@@ -215,6 +215,18 @@ class TestRunAgent:
             agent.run_agent("s1", "new message")
         assert "rate limited" in self.calls[0]["error"]
 
+    def test_log_writes_go_to_the_background_writer(self, monkeypatch):
+        queued = []
+        monkeypatch.setattr(agent._log_writer, "submit", lambda write, row: queued.append(row))
+        agent._log("s1", "search_properties", {}, {}, 12)
+        assert isinstance(queued[0], agent.ToolCallLog) and queued[0].latency_ms == 12
+
+    def test_a_failed_log_write_is_swallowed(self, monkeypatch):
+        def broken():
+            raise RuntimeError("database away")
+        monkeypatch.setattr(agent, "session_scope", broken)
+        agent._write_log(agent.ToolCallLog(session_id="s1"))  # no exception
+
     def test_empty_answer_becomes_the_stuck_reply(self, monkeypatch, saved):
         self.client_answering(monkeypatch, None)
         assert agent.run_agent("s1", "new message") == agent.STUCK_REPLY

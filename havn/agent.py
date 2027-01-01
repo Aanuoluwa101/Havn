@@ -16,10 +16,12 @@ resolve "the second one".
 """
 from __future__ import annotations
 
+import datetime
 import json
 import time
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Callable
 
 from langfuse import get_client as get_langfuse
 from langfuse import propagate_attributes
@@ -148,19 +150,32 @@ agent. If asked, say plainly that you cannot do that yet -- do not answer from
 general knowledge.
 """
 
-def _log(session_id: str, tool_name: str, arguments: Any, summary: dict, latency_ms: int) -> None:
-    """Record the call in tool_call_log. Losing a log line must not lose the reply."""
+# A log write is a database round trip (0.5s from a US host to the database in
+# Ireland); the reply need not wait for it. One worker keeps the lines in order,
+# and Python waits for it to finish its queue at exit. Rows carry the time of the
+# call, not of the write, which can come after the reply is saved.
+_log_writer = ThreadPoolExecutor(max_workers=1, thread_name_prefix="havn-log")
+
+
+def _write_log(row: ToolCallLog | ModelCallLog) -> None:
+    """Runs on the log writer. Losing a log line must not lose the reply."""
     try:
         with session_scope() as session:
-            session.add(ToolCallLog(
-                session_id=session_id,
-                tool_name=tool_name,
-                arguments=arguments,
-                result_summary=summary,
-                latency_ms=latency_ms,
-            ))
+            session.add(row)
     except Exception as exc:  # noqa: BLE001
-        print(f"[havn.agent] could not log {tool_name}: {exc}")
+        print(f"[havn.agent] could not log for {row.session_id}: {exc}")
+
+
+def _log(session_id: str, tool_name: str, arguments: Any, summary: dict, latency_ms: int) -> None:
+    """Record the call in tool_call_log, in the background."""
+    _log_writer.submit(_write_log, ToolCallLog(
+        session_id=session_id,
+        tool_name=tool_name,
+        arguments=arguments,
+        result_summary=summary,
+        latency_ms=latency_ms,
+        created_at=datetime.datetime.utcnow(),
+    ))
 
 
 def _cached_tokens(usage: Any) -> int | None:
@@ -172,20 +187,17 @@ def _cached_tokens(usage: Any) -> int | None:
 
 
 def _log_model_call(session_id: str, latency_ms: int, *, usage: Any = None, error: str | None = None) -> None:
-    """Record the call in model_call_log. Losing a log line must not lose the reply."""
-    try:
-        with session_scope() as session:
-            session.add(ModelCallLog(
-                session_id=session_id,
-                model=GROQ_AGENT_MODEL,
-                prompt_tokens=usage.prompt_tokens if usage else None,
-                cached_tokens=_cached_tokens(usage),
-                completion_tokens=usage.completion_tokens if usage else None,
-                latency_ms=latency_ms,
-                error=error,
-            ))
-    except Exception as exc:  # noqa: BLE001
-        print(f"[havn.agent] could not log a model call of {session_id}: {exc}")
+    """Record the call in model_call_log, in the background."""
+    _log_writer.submit(_write_log, ModelCallLog(
+        session_id=session_id,
+        model=GROQ_AGENT_MODEL,
+        prompt_tokens=usage.prompt_tokens if usage else None,
+        cached_tokens=_cached_tokens(usage),
+        completion_tokens=usage.completion_tokens if usage else None,
+        latency_ms=latency_ms,
+        error=error,
+        created_at=datetime.datetime.utcnow(),
+    ))
 
 
 def _usage_details(usage: Any) -> dict[str, int]:
@@ -311,6 +323,9 @@ def _save_turn(session_id: str, text: str, reply: str, trace_id: str | None = No
         return None
 
 
+OnTool = Callable[[str, str], None]
+
+
 @dataclass
 class Turn:
     reply: str                # with [[H14]] markers; cards are built at display time
@@ -323,10 +338,12 @@ def run_agent(session_id: str, text: str) -> str:
     return chat_turn(session_id, text).reply
 
 
-def chat_turn(session_id: str, text: str) -> Turn:
+def chat_turn(session_id: str, text: str, on_tool: OnTool | None = None) -> Turn:
     """run_agent, plus the ids the web app needs for feedback.
 
-    A failed model call raises and saves nothing, so a retry starts clean.
+    on_tool hears each tool call as it starts (name, raw arguments), so the web
+    app can say what is happening. A failed model call raises and saves
+    nothing, so a retry starts clean.
     """
     messages: list[dict] = [{"role": "system", "content": SYSTEM_PROMPT}]
     # markers_alone: replies saved while the model copied summary lines after its
@@ -341,14 +358,14 @@ def chat_turn(session_id: str, text: str) -> Turn:
     # One Langfuse trace per turn, grouped into a session per chat.
     with propagate_attributes(session_id=session_id, **TRACE_ATTRIBUTES):
         with get_langfuse().start_as_current_observation(name="chat turn", as_type="agent", input=text) as turn:
-            reply = _complete(messages, session_id)
+            reply = _complete(messages, session_id, on_tool)
             turn.update(output=reply)
             # All zeros when tracing is off: no trace for feedback to land on.
             trace_id = turn.trace_id if (turn.trace_id or "").strip("0") else None
     return Turn(reply, _save_turn(session_id, text, reply, trace_id), trace_id)
 
 
-def _complete(messages: list[dict], session_id: str) -> str:
+def _complete(messages: list[dict], session_id: str, on_tool: OnTool | None = None) -> str:
     """The tool-calling loop: runs until the model answers in prose.
 
     Every home a search returned this turn gets a card, marker or not: the
@@ -376,6 +393,8 @@ def _complete(messages: list[dict], session_id: str) -> str:
             ],
         })
         for call in message.tool_calls:
+            if on_tool:
+                on_tool(call.function.name, call.function.arguments)
             result = execute_tool_call(call.function.name, call.function.arguments, session_id=session_id)
             if call.function.name == "search_properties":
                 returned += [card["ref"] for card in json.loads(result).get("results", [])]
